@@ -12,17 +12,18 @@ const terms={
 const palette=['#69a8ff','#56d5ab','#ffa64d','#80d6c3','#ff8f74','#9298ff','#bd91ed','#61cbd8','#cf995e','#72cb8e','#ff9460','#91a7f8','#c6a1ed','#e6bf66','#67aed6','#62caab','#71b991','#7cb2e2','#f2a075','#76cfad','#b198e5','#dfa96c'];
 const categories=[1,3,2,2,2,2,2,2,2,2,1,1,1,2,2,2,2,1,3,3,3,3];
 const desc={pl:['Oferty pracy i kandydaci','Asystent procedur','Budżet i czas trwania zlecenia'],en:['Jobs and candidates','Procedure assistant','Budget and project duration'],nl:['Vacatures en kandidaten','Procedureassistent','Budget en looptijd']};
-const toolKeys=["Recruitment Hub","Fieldglass | Asystent Procedur","SOW Calculator","Contract Budget Calculator","New Bill Rate","RekenTool Master","RekenTool Professional & General Staffing","RekenTool General Staffing","RekenTool Professional Staffing","RekenTool Payroll","Intake Call","Pre ID","Ocena dopasowania CV","Merit increase 2026","Role & Range","MSD CAO Salary Check","Merit Excel 350","Przegląd agencji","Rejestr spotkań z managerami","Home Office Tracker","Redukcja","My Projects"];
+const toolKeys=["Recruitment Hub","Fieldglass | Asystent Procedur","SOW Calculator","Contract Budget Calculator","New Bill Rate","RekenTool Master","RekenTool Professional & General Staffing","RekenTool General Staffing","RekenTool Professional Staffing","RekenTool Payroll","Intake Call","Pre ID","Ocena dopasowania CV","Merit increase 2026","Role & Range","MSD CAO Salary Check","Merit Excel 350","Przegląd agencji","Rejestr spotkań z managerami","Home Office Tracker","Redukcja","My Projects","Tracker freelancerów"];
 const entries=Array.from(outer.querySelectorAll('main.wrap .grid .card'),(card,index)=>{
  const label=card.querySelector('.title'),primary=card.querySelector('.btn');
  const key=label.dataset.titleKey;const slot=toolKeys.indexOf(key);return {key,label,primary,download:card.querySelector('[download]'),index:slot,group:categories[slot]||3};
 });
-const rank=[0,2,1,...toolKeys.slice(3).map((_,i)=>i+3)];const ordered=entries.sort((a,b)=>(a.index<0?99:rank.indexOf(a.index))-(b.index<0?99:rank.indexOf(b.index)));
+const rank=[0,22,2,1,...toolKeys.slice(3).map((_,i)=>i+3)];const ordered=entries.sort((a,b)=>(a.index<0?99:rank.indexOf(a.index))-(b.index<0?99:rank.indexOf(b.index)));
 let active=0,language=outer.documentElement.lang;
 try{language=parent.localStorage.getItem('rw_lang')||language}catch(e){}
 const el=id=>document.getElementById(id);
 function launch(entry){
  const btn=entry.primary;
+ if(entry.key==="Tracker freelancerów"){parent.location.assign(btn.href);return}
  if(btn.hasAttribute('download')){download(entry);return}
  const idx=btn.getAttribute('data-idx');
  if(idx!==null){parent.loadApp(Number(idx));return}
@@ -99,7 +100,7 @@ function render(){
  count.textContent=String(selected.length);cards.replaceChildren();rows.replaceChildren();
  for(const e of selected){
  const title=e.index===1?'Fieldglass':e.label.textContent.trim(),short=(desc[language]||desc.pl)[e.index];
- const b=button('',()=>launch(e),'card');b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="assets/studio-icons/tool-'+e.index+'.jpg"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||'';const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
+ const b=button('',()=>launch(e),'card');b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="assets/studio-icons/tool-'+(e.index===22?19:e.index)+'.jpg"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||(e.index===22?({pl:'Statusy i następne kroki w Fieldglass',en:'Fieldglass status and follow-up',nl:'Fieldglass-status en vervolgacties'})[language]:'');const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
  const row=document.createElement('div');row.className='row';const n=button(title,()=>launch(e),'name');n.insertAdjacentHTML('afterbegin','<span class="tile" style="--bg:'+bg[e.group]+';--c:'+colors[e.group]+'">'+ico(e.group)+'</span>');const cat=document.createElement('span');cat.className='cat';cat.textContent=t[e.group];row.append(n,cat);
  row.append(downloadButton(e,t[11],false));rows.append(row);
  }
