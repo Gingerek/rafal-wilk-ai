@@ -23,7 +23,6 @@ try{language=parent.localStorage.getItem('rw_lang')||language}catch(e){}
 const el=id=>document.getElementById(id);
 function launch(entry){
  const btn=entry.primary;
- if(entry.key==="Tracker freelancerów"){parent.location.assign(btn.href);return}
  if(btn.hasAttribute('download')){download(entry);return}
  const idx=btn.getAttribute('data-idx');
  if(idx!==null){parent.loadApp(Number(idx));return}
