@@ -78,6 +78,34 @@ assert 81999 in alljobs() and 81999 in suppliers() and rng('Dashboard','C5').Val
 rng('Fenna','B31').String='';recalc()
 assert 81999 not in alljobs(),'clear job number'
 print('PASS: master, dashboard, positions, eligibility, blocker, archive, reopen, add, remove',flush=True)
+items=rng('Lists','A2:B15').DataArray
+owners=[('Fenna',5),('Milan',4),('Lotte',4)]
+for index,(state,group) in enumerate(items):
+    owner,row=owners[index%3]
+    r=str(row)
+    key=int(rng(owner,'B'+r).Value)
+    rng(owner,'E'+r).String=state
+    recalc()
+    assert rng(owner,'R'+r).String==group,(owner,state,'status group')
+    assert key in alljobs(),(owner,state,'master')
+    assert (key in suppliers())==(state.upper() not in ('HIDE FROM SUPPLIERS','PRE-ID','PRE-ID CLOSED','ONBOARDING')),(owner,state,'supplier eligibility')
+for owner,n in owners:
+    sheet=doc.Sheets.getByName(owner)
+    r=str(n)
+    for col in ['A','E','F','G','I','J','K','N','O','Q']:
+        assert rng(owner,col+r).Validation.Type.value!='ANY',(owner,col+r,'missing input validation')
+    rng(owner,'A'+r).String='Zwolle White Collar'
+    rng(owner,'G'+r).Value=4
+    rng(owner,'F'+r).String='CVs required'
+    rng(owner,'D'+r).String='Test planner '+owner
+    rng(owner,'E'+r).String='Open'
+    recalc()
+    master=rng('All Jobs','A4:J140').DataArray
+    key=rng(owner,'B'+r).Value
+    assert any(v[0]=='Zwolle White Collar' and v[1]==key and v[2]=='Test planner '+owner and v[4]==owner for v in master)
+    report=rng('Weekly Supplier Update','A3:G140').DataArray
+    assert any(v[1]==key and v[4]=='CVs required' and v[5]==4 and v[6]==owner for v in report)
+print('PASS: all fourteen selectable statuses, all three owners, dropdowns/input rules and edited location, title, supplier note and position count',flush=True)
 payload=base64.b64encode(zlib.compress(json.dumps(snap,ensure_ascii=False,separators=(',',':')).encode(),9)).decode()
 for i in range(0,len(payload),1200):print('DEMO_CACHE_PART '+payload[i:i+1200],flush=True)
 doc.close(True)
