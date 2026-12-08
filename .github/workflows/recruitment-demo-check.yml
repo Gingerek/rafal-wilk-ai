@@ -1,0 +1,25 @@
+name: Recruitment demo calculation check
+on:
+  push:
+    branches: ['qa/recruitment-demo-dec8']
+    paths: ['qa-tracker/input.xlsx']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo add-apt-repository -y ppa:libreoffice/ppa
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends libreoffice-calc python3-uno
+          libreoffice --version
+      - run: |
+          libreoffice --headless '-env:UserInstallation=file:///tmp/qa-calc' '--accept=socket,host=127.0.0.1,port=2002;urp;StarOffice.ComponentContext' --norestore --nodefault --nofirststartwizard >/tmp/qa-calc.log 2>&1 &
+          /usr/bin/python3 qa-tracker/check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-demo
+          path: qa-tracker/verified.xlsx
