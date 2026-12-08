@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><script>if(location.hostname==="gingerek.github.io")location.replace("https://www.rafalwilkai.com/modules/fieldglass-progress.html");</script><title>Tracker freelancerów | Fieldglass</title>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Tracker freelancerów | Fieldglass</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#182a36;font:15px/1.5 "Segoe UI",system-ui,sans-serif}main,header>div{max-width:1220px;margin:auto;padding:0 clamp(16px,4vw,48px)}header{background:#152e38;color:white;padding:19px 0;border-bottom:3px solid #d88a55}header>div,.bar,.actions,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b{letter-spacing:.04em}header span{color:#c4d6da}main{padding-bottom:50px}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;line-height:1.1;margin:38px 0 8px}p{margin:0;color:#516571}h2{font-size:23px;margin:0;letter-spacing:-.03em}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0 30px}.stat{padding:16px;text-align:left;border-top:4px solid var(--tone);background:white}.stat strong{font-size:31px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}.stat[aria-pressed=true]{outline:2px solid var(--tone);outline-offset:-2px}button,input,select,textarea{font:inherit;color:inherit}button,input,select,textarea{border:1px solid #c8d3d9;border-radius:8px;padding:8px 11px;background:white}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.96)}:focus-visible{outline:3px solid #33778c;outline-offset:2px}.primary{background:#175563;color:white;border-color:#175563}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.filters input{flex:1;min-width:180px}.list{background:white;border:1px solid #d3dce0;border-radius:12px;overflow:hidden}.row,.head{display:grid;grid-template-columns:1.1fr 1.15fr 1.4fr .68fr;gap:14px;align-items:center;padding:11px 16px}.head{background:#e8eef0;font-weight:650;font-size:12px;color:#455963}.row{width:100%;border:0;border-left:5px solid var(--tone);border-radius:0;text-align:left;font-weight:400;border-bottom:1px solid #e3e8ec;background:linear-gradient(90deg,var(--wash),white 32%);overflow-wrap:anywhere}.row b,.row small{display:block}.row small{color:#526570}.pill{justify-self:start;background:var(--wash);color:var(--tone);font-size:12px;line-height:1.4;font-weight:700;border-radius:6px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--tone) 24%,white)}.late{color:#9e372b;font-weight:700}.meta{margin-top:12px;font-size:13px;color:#536975}.empty{padding:25px}dialog{border:0;border-radius:16px;width:min(560px,96vw);max-height:92vh;color:inherit;padding:24px;box-shadow:0 20px 70px #11263140}dialog::backdrop{background:#122c3980}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}label{display:grid;gap:4px;font-size:13px;font-weight:600}.wide{grid-column:1/-1}input,select,textarea{min-width:0}textarea{resize:vertical}.hint{background:#edf4f3;padding:10px;border-radius:8px}#msg{color:#99311e}footer{margin-top:22px;font-size:13px}details{margin:14px 0}li{margin:4px 0}@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr 1fr;gap:6px 12px}.head{display:none}.row span:last-child{text-align:right}.filters>*{max-width:100%}.grid{grid-template-columns:1fr}.stat{padding:12px}}
-#language{color:#182a36;cursor:pointer;background:#fff}</style></head><body><header><div><b>Fieldglass</b><span>Operacje kadrowe</span><select id="language" aria-label="Język"><option lang="pl" value="pl">Polski</option><option lang="nl" value="nl">Nederlands</option><option lang="en" value="en">English</option></select></div></header><main><h1>Tracker freelancerów</h1><p id="today"></p><section class="stats" id="stats" aria-label="Filtry kolejki"></section><div class="bar"><h2>Kolejka działań</h2><button class="primary" id="add">+ Dodaj osobę</button></div><div class="filters"><input type="search" id="search" aria-label="Szukaj osoby lub biura" placeholder="Szukaj osoby lub biura"><select id="filter" aria-label="Filtr statusu"><option value="">Wszystkie statusy</option></select></div><div class="list"><div class="head"><span>Osoba / biuro / stawka</span><span>Status</span><span>Następny krok</span><span>Termin kontaktu</span></div><div id="rows"></div></div><div class="meta"><span id="count"></span><span>Zapis w tej przeglądarce</span></div><footer><button id="backup">Pobierz kopię danych</button> <button id="restore">Wczytaj kopię</button><input id="file" type="file" accept=".json,application/json" hidden></footer><p id="msg" role="alert"></p></main>
+#language{color:#182a36;cursor:pointer;background:#fff}</style></head><body><header><div><b>Fieldglass</b><span>Operacje kadrowe</span><select id="language" aria-label="Język"><option lang="pl" value="pl">Polski</option><option lang="nl" value="nl">Nederlands</option><option lang="en" value="en">English</option></select></div></header><main><h1>Tracker freelancerów</h1><p id="today"></p><p id="tempNotice" role="status" hidden></p><section class="stats" id="stats" aria-label="Filtry kolejki"></section><div class="bar"><h2>Kolejka działań</h2><button class="primary" id="add">+ Dodaj osobę</button></div><div class="filters"><input type="search" id="search" aria-label="Szukaj osoby lub biura" placeholder="Szukaj osoby lub biura"><select id="filter" aria-label="Filtr statusu"><option value="">Wszystkie statusy</option></select></div><div class="list"><div class="head"><span>Osoba / biuro / stawka</span><span>Status</span><span>Następny krok</span><span>Termin kontaktu</span></div><div id="rows"></div></div><div class="meta"><span id="count"></span><span id="saveMode" role="status">Zapis w tej przeglądarce</span></div><footer><button id="backup">Pobierz kopię danych</button> <button id="restore">Wczytaj kopię</button><input id="file" type="file" accept=".json,application/json" hidden></footer><p id="msg" role="alert"></p></main>
 <dialog id="editor"><form id="form"><div class="bar"><h2 id="heading">Dane osoby</h2><button type="button" id="close" aria-label="Zamknij">×</button></div><div class="grid"><label class="wide">Imię i nazwisko<input id="person" required maxlength="120"></label><label>Biuro / agencja<input id="agency" list="agencies" maxlength="120"><datalist id="agencies"></datalist></label><label>Stawka godzinowa (€)<input id="rate" type="number" step=".01" min="0"></label><label class="wide">Status<select id="status"></select></label><p class="hint wide" id="suggest"></p><label class="wide">Własny następny krok (opcjonalnie)<input id="action" maxlength="240"></label><label>Termin kontaktu<input id="due" type="date"></label><label class="wide">Notatka<textarea id="note" rows="2" maxlength="2000"></textarea></label></div><details><summary>Historia zmian</summary><ol id="history"></ol></details><div class="actions"><span id="error" role="alert"></span><button class="primary">Zapisz zmiany</button></div></form></dialog>
 <script>
 'use strict';
@@ -24,7 +24,14 @@ const defaults=()=>Array.from({length:36},(_,i)=>({id:String(i+1),person:'',agen
 const fields=['person','agency','rate','action','due','note'];
 let entries=[],mode=0,editing=null,original='',available=true;
 function valid(r){return r&&typeof r.id==='string'&&/^[a-zA-Z0-9-]{1,60}$/.test(r.id)&&fields.every(f=>typeof r[f]==='string')&&Number.isInteger(r.status)&&!!statuses[r.status]&&Array.isArray(r.history)&&r.history.every(s=>typeof s==='string')}
+const temporaryRecords = new Map();
+let temporaryMode = false;
 function read(){
+ if(temporaryMode){
+  const map=new Map(defaults().map(r=>[r.id,r]));
+  temporaryRecords.forEach((r,id)=>map.set(id,r));
+  return [...map.values()];
+ }
  const map=new Map(defaults().map(r=>[r.id,r]));
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(key)){const r=JSON.parse(localStorage.getItem(k));if(!valid(r)||k!==key+r.id)throw Error();map.set(r.id,r)}}
  return [...map.values()];
@@ -100,16 +107,49 @@ function render(){
  const root=byId('rows');root.replaceChildren();for(const r of list){const [label,next,tone,wash]=statuses[r.status],b=el('button','');b.className='row';b.style.setProperty('--tone',tone);b.style.setProperty('--wash',wash);const info=el('span','');info.append(el('b',display(r)),el('small',[r.agency,r.rate!==''?Number(r.rate).toLocaleString(language)+' €/h':''].filter(Boolean).join(' · ')||t('Uzupełnij dane')));const pill=el('span',t(label));pill.className='pill';const date=el('span',r.status===done?t('Zakończono'):r.due?(urgent(r)?(r.due===dateKey()?t('Dziś'):t('Po terminie'))+' · ':'')+r.due:t('Bez terminu'));if(urgent(r))date.className='late';b.append(info,pill,el('span',r.action||t(next)),date);b.onclick=()=>openEditor(r);root.append(b)}
  if(!list.length)root.append(Object.assign(el('p',t('Brak osób spełniających te kryteria.')),{className:'empty'}));byId('count').textContent=t('Widoczne osoby: ')+list.length+t(' z ')+entries.length;
 }
-function refresh(){try{entries=read();available=true;render()}catch{available=false;byId('msg').textContent=t('Nie można odczytać danych przeglądarki. Sprawdź ustawienia pamięci witryny.')}}
+function useTemporaryStorage(){
+ entries.forEach(r=>temporaryRecords.set(r.id,r));
+ temporaryMode=true;
+}
+function writeRecord(record){
+ if(!temporaryMode){
+  try{localStorage.setItem(key+record.id,JSON.stringify(record));return}
+  catch(error){
+   if(!['SecurityError','QuotaExceededError','NotAllowedError'].includes(error.name))throw error;
+   useTemporaryStorage();
+  }
+ }
+ temporaryRecords.set(record.id,record);
+}
+function refresh(){
+ try{entries=read();available=true}
+ catch(error){
+  if(['SecurityError','NotAllowedError'].includes(error.name)){
+   useTemporaryStorage();entries=read();available=true;
+  }else{
+   available=false;
+   byId('msg').textContent=t('Nie można odczytać danych przeglądarki. Sprawdź ustawienia pamięci witryny.');
+   return;
+  }
+ }
+ byId('saveMode').textContent=temporaryMode?{
+  pl:'Tryb tymczasowy. Przed zamknięciem pobierz kopię danych.',
+  nl:'Tijdelijke opslag. Download een back-up voordat je dit venster sluit.',
+  en:'Temporary storage. Download a backup before closing this window.'
+ }[language]:t('Zapis w tej przeglądarce');
+ byId('tempNotice').hidden=!temporaryMode;
+ byId('tempNotice').textContent=temporaryMode?byId('saveMode').textContent:'';
+ render();
+}
 function openEditor(r){if(!available)return;editing=r;original=JSON.stringify(r);byId('heading').textContent=display(r);fields.forEach(f=>byId(f).value=r[f]);byId('status').value=r.status;byId('suggest').textContent=t(statuses[r.status][1]);byId('error').textContent='';byId('history').replaceChildren(...(r.history.length?r.history:[t('Brak zapisanych zmian.')]).map(s=>el('li',historyText(s))));byId('agencies').replaceChildren(...[...new Set(entries.map(x=>x.agency).filter(Boolean))].map(s=>new Option(s,s)));byId('editor').showModal();byId('person').focus()}
 
 byId('status').onchange=()=>{byId('suggest').textContent=t(statuses[+byId('status').value][1]);byId('action').value=''};
 byId('add').onclick=()=>openEditor(entries.find(r=>!r.person)||{...defaults()[0],id:crypto.randomUUID()});
 byId('close').onclick=()=>byId('editor').close();
 byId('form').onsubmit=e=>{e.preventDefault();const r={...editing};fields.forEach(f=>r[f]=byId(f).value.trim());if(!r.person){byId('error').textContent=t('Wpisz imię i nazwisko.');return}r.status=+byId('status').value;try{const current=read().find(x=>x.id===r.id);if(current&&JSON.stringify(current)!==original){byId('error').textContent=t('Dane zmieniono w innej karcie. Zamknij i otwórz osobę ponownie.');return}
- const changed=[...fields,'status'].filter(f=>r[f]!==editing[f]);if(changed.length){const names={person:'osoba',agency:'biuro',rate:'stawka',action:'następny krok',due:'termin',note:'notatka'};const log=changed.map(f=>f==='status'?statuses[editing.status][0]+' → '+statuses[r.status][0]:names[f]).join(', ');r.history=[new Date().toISOString()+' · '+log,...r.history];localStorage.setItem(key+r.id,JSON.stringify(r))}byId('editor').close();refresh()}catch{byId('error').textContent=t('Zapis nie powiódł się. Sprawdź dostępne miejsce.')}};
+ const changed=[...fields,'status'].filter(f=>r[f]!==editing[f]);if(changed.length){const names={person:'osoba',agency:'biuro',rate:'stawka',action:'następny krok',due:'termin',note:'notatka'};const log=changed.map(f=>f==='status'?statuses[editing.status][0]+' → '+statuses[r.status][0]:names[f]).join(', ');r.history=[new Date().toISOString()+' · '+log,...r.history];writeRecord(r)}byId('editor').close();refresh()}catch{byId('error').textContent=t('Zapis nie powiódł się. Sprawdź dostępne miejsce.')}};
 byId('search').oninput=render;byId('filter').onchange=render;
 byId('backup').onclick=()=>{if(!available)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,people:read()},null,2)],{type:'application/json'}));const a=el('a','');a.href=url;a.download='Fieldglass-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
-byId('restore').onclick=()=>byId('file').click();byId('file').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(data.version!==1||!Array.isArray(data.people)||!data.people.length||!data.people.every(valid)||new Set(data.people.map(r=>r.id)).size!==data.people.length)throw Error();if(!confirm(t('Wczytać ')+data.people.length+t(' rekordów? Dane osób o tym samym identyfikatorze zostaną zastąpione.')))return;for(const r of data.people)localStorage.setItem(key+r.id,JSON.stringify(r));refresh();byId('msg').textContent=t('Wczytano kopię.')}catch{refresh();byId('msg').textContent=t('Nie udało się wczytać całej kopii. Sprawdź plik i wolne miejsce.')}finally{e.target.value=''}};
+byId('restore').onclick=()=>byId('file').click();byId('file').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(data.version!==1||!Array.isArray(data.people)||!data.people.length||!data.people.every(valid)||new Set(data.people.map(r=>r.id)).size!==data.people.length)throw Error();if(!confirm(t('Wczytać ')+data.people.length+t(' rekordów? Dane osób o tym samym identyfikatorze zostaną zastąpione.')))return;for(const r of data.people)writeRecord(r);refresh();byId('msg').textContent=t('Wczytano kopię.')}catch{refresh();byId('msg').textContent=t('Nie udało się wczytać całej kopii. Sprawdź plik i wolne miejsce.')}finally{e.target.value=''}};
 window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);setInterval(render,60000);applyLanguage();refresh();
 </script></body></html>
