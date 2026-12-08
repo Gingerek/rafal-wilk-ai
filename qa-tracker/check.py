@@ -38,6 +38,10 @@ assert rng('Dashboard','C5').Value==38, 'positions total'
 assert len(suppliers())==24, 'supplier eligibility'
 assert len(actions())==3, 'blocker list'
 assert len(closed())==3, 'filled archive'
+masterrows=[v for v in rng('All Jobs','A4:J140').DataArray if isinstance(v[1],(int,float))]
+assert len(masterrows)==30 and all(isinstance(v[2],str) and v[2].strip() and v[0] for v in masterrows),'master job titles/locations'
+suprows=[v for v in rng('Weekly Supplier Update','A3:G140').DataArray if isinstance(v[1],(int,float))]
+assert len(suprows)==24 and all(v[0] and v[2] and v[6] for v in suprows),'supplier details'
 snap={}
 with zipfile.ZipFile(source) as z:
     for i,name in enumerate(doc.Sheets.ElementNames,1):
@@ -102,9 +106,9 @@ for owner,n in owners:
     recalc()
     master=rng('All Jobs','A4:J140').DataArray
     key=rng(owner,'B'+r).Value
-    assert any(v[0]=='Zwolle White Collar' and v[1]==key and v[2]=='Test planner '+owner and v[4]==owner for v in master)
+    assert any(v[0]=='Zwolle White Collar' and v[1]==key and v[2]=='Test planner '+owner and v[4]==owner for v in master),(owner,key,[v for v in master if v[1]==key])
     report=rng('Weekly Supplier Update','A3:G140').DataArray
-    assert any(v[1]==key and v[4]=='CVs required' and v[5]==4 and v[6]==owner for v in report)
+    assert any(v[0]=='Zwolle White Collar' and v[1]==key and v[4]=='CVs required' and v[5]==4 and v[6]==owner for v in report),(owner,key,[v for v in report if v[1]==key])
 print('PASS: all fourteen selectable statuses, all three owners, dropdowns/input rules and edited location, title, supplier note and position count',flush=True)
 payload=base64.b64encode(zlib.compress(json.dumps(snap,ensure_ascii=False,separators=(',',':')).encode(),9)).decode()
 for i in range(0,len(payload),1200):print('DEMO_CACHE_PART '+payload[i:i+1200],flush=True)
