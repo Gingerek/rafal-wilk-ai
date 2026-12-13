@@ -1156,3 +1156,119 @@ function openApp(id, title){
 })();
 </script>
 
+
+<script id="rw-module-depth">
+(() => {
+  const sheets = `
+  @media screen {
+    .work-art {
+      transform-origin:50% 70%;
+      animation:rwHoverArt 7s ease-in-out infinite;
+      transition:scale .3s;
+      filter:drop-shadow(0 10px 8px #030a1840);
+    }
+    @keyframes rwHoverArt {
+      0%,100% {transform:perspective(550px) rotateY(-7deg) translateY(0)}
+      50% {transform:perspective(550px) rotateY(9deg) translateY(-4px)}
+    }
+    :is(.kpi,.rh-stat,.summary-card,.metric,.mini-stat,.scenario-card,.check-card,.result-card,#kpis .tile,#stats .stat,.money:has(.rate-annual)) {
+      box-shadow:inset 0 1px 0 #ffffff25,0 3px 0 #06142435,0 8px 13px #06142419!important;
+      transition:translate .24s,box-shadow .24s;
+    }
+    @media(hover:hover) {
+      .work-art:hover{scale:1.07}
+      :is(.kpi,.rh-stat,.summary-card,.metric,.mini-stat,.check-card,.result-card,#kpis .tile,#stats .stat,.money:has(.rate-annual)):hover{
+        translate:0 -3px;
+        box-shadow:inset 0 1px 0 #ffffff38,0 4px 0 #06142440,0 12px 19px #06142426!important;
+      }
+    }
+    :is(.progress-fill,.track-fill,.range-rail,.range-rail-safe,.range-rail-risk,.range-excess) {
+      background-image:linear-gradient(#ffffff44,transparent 42%,#04132d40)!important;
+      box-shadow:inset 0 1px #ffffff42,inset 0 -3px #04122636,0 2px 3px #06122540!important;
+    }
+    .range-rail{box-shadow:0 4px 0 #101927,0 8px 10px #05081060!important}
+    .range-board .range-rail-safe{background-color:#349f8f!important}
+    .range-board .range-rail-risk{background-color:#627fa6!important}
+    .range-board .range-excess{background-color:#e9944f!important}
+    .range-scale > span:has(.rw-column){text-align:center!important}
+    .rw-column{position:relative;display:block;height:56px;margin:2px 0 8px;pointer-events:none}
+    .rw-column:before,.rw-column:after{content:"";position:absolute;bottom:0;left:calc(50% - 22px);width:38px;height:var(--rw-height);transition:height .45s cubic-bezier(.2,.8,.25,1);border-radius:2px}
+    .rw-column:before{background:linear-gradient(100deg,#ffffff33,transparent 65%),var(--rw-color);box-shadow:0 4px 8px #0309174d,inset 1px 0 #ffffff60}
+    .rw-column:after{background:linear-gradient(#ffffff4a,#ffffff4a),var(--rw-color);height:7px;bottom:var(--rw-height);transform-origin:bottom;transform:skewX(-46deg);transition:bottom .45s cubic-bezier(.2,.8,.25,1)}
+    .rw-column i{position:absolute;bottom:0;left:calc(50% + 16px);width:7px;height:var(--rw-height);background:linear-gradient(#09173845,#09173865),var(--rw-color);transform:skewY(-45deg);transform-origin:left;transition:height .45s cubic-bezier(.2,.8,.25,1)}
+    .rw-column[data-zero]:after{display:none}
+    .rw-depth-meter{display:block;width:100%;height:7px;background:#8194a92b;border-radius:4px;box-shadow:inset 0 2px 3px #06132738;margin:10px 0 4px;pointer-events:none;grid-column:1/-1}
+    .rw-depth-meter i{display:block;height:100%;width:var(--rw-height);transition:width .42s ease;border-radius:4px;background:linear-gradient(#ffffff50,transparent 45%,#04152840),var(--rw-color);box-shadow:0 2px 0 #0718264d,0 3px 5px #07182625}
+    @media(prefers-reduced-motion:reduce){
+      .work-art,.rw-column:before,.rw-column:after,.rw-column i,.rw-depth-meter i{animation:none!important;transition:none!important}
+      :is(.kpi,.rh-stat,.summary-card,.metric,.mini-stat,.check-card,.result-card,#kpis .tile,#stats .stat):hover{translate:none}
+    }
+  }
+  @media print{.rw-column,.rw-depth-meter{display:none!important}}`;
+  const tones = ['#38bca6','#629ef7','#ad8afa','#edaa58','#52b7c8'];
+  function amount(el) {
+    if (!el) return NaN;
+    const value = el.textContent.replace(/[^0-9.,-]/g,'');
+    if (!value) return NaN;
+    return Number(value.replace(/[.,](?=\d{3}(?:[.,]|$))/g,'').replace(',','.'));
+  }
+  function drawGroup(doc, selector, columns=false) {
+    const values = Array.from(doc.querySelectorAll(selector));
+    const numbers = values.map(amount);
+    const max = Math.max(0,...numbers.filter(Number.isFinite));
+    values.forEach((value,i) => {
+      const parent = value.parentElement;
+      const className = columns ? 'rw-column' : 'rw-depth-meter';
+      let meter = parent.querySelector(':scope > .'+className);
+      if (!Number.isFinite(numbers[i]) || numbers[i]<0) {
+        meter?.remove();
+        return;
+      }
+      if (!meter) {
+        meter = doc.createElement('div');
+        meter.className = className;
+        meter.setAttribute('aria-hidden','true');
+        meter.append(doc.createElement('i'));
+        if(columns) parent.prepend(meter);
+        else parent.append(meter);
+      }
+      const ratio = max ? numbers[i]/max : 0;
+      meter.toggleAttribute('data-zero',!ratio);
+      meter.style.setProperty('--rw-height',columns ? ratio*46+'px' : ratio*100+'%');
+      meter.style.setProperty('--rw-color',tones[i%tones.length]);
+    });
+  }
+  function install(frame) {
+    let doc;
+    try { doc = frame.contentDocument; } catch { return; }
+    if (!doc?.head || doc.getElementById('rw-depth-style')) return;
+    const style = doc.createElement('style');
+    style.id = 'rw-depth-style';
+    style.textContent = sheets;
+    doc.head.append(style);
+    const groups = [
+      ['.range-scale','#axisMin,#axisMid,#axisMax',true],
+      ['.kpis:has(#budget)','#budget,#po'],
+      ['#kpis','#kpis .tile > strong'],
+      ['#personalStats','#personalStats .rh-stat > strong'],
+      ['#stats','#stats .stat > strong'],
+      ['.summary:has(#totalHome)','#totalHome,#totalOffice'],
+      ['#ratesTable','#ratesTable .worker-rate,#ratesTable .supplier-rate']
+    ];
+    for (const [container,selector,columns] of groups) {
+      const area = doc.querySelector(container);
+      if (!area) continue;
+      const refresh = () => drawGroup(doc,selector,columns);
+      const observer = new MutationObserver(records => {
+        if (records.some(record => record.type === 'characterData' || [...record.addedNodes,...record.removedNodes].some(node => !node.matches?.('.rw-depth-meter,.rw-column')))) refresh();
+      });
+      observer.observe(area,{childList:true,subtree:true,characterData:true});
+      refresh();
+    }
+  }
+  document.querySelectorAll('.viewport iframe').forEach(frame => {
+    frame.addEventListener('load',()=>install(frame));
+    if (frame.hasAttribute('src') || frame.hasAttribute('srcdoc')) install(frame);
+  });
+})();
+</script>
