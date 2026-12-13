@@ -85,6 +85,33 @@ function toolArtwork(id) {
     </defs>${artwork}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+const warmed = new Set();
+function prepareTool(element,entry){
+ if(!entry || entry.primary.hasAttribute('download')) return;
+ const btn=entry.primary;
+ const id=(btn.getAttribute('onclick')||'').match(/openApp\('([^']+)'/)?.[1]||'mycompany';
+ const legacy=btn.hasAttribute('data-idx');
+ const target=outer.getElementById(id);
+ const url=legacy?'assets/js/legacy-apps-bundle.js?v=20261127-icons':target?.dataset.src;
+ let timer;
+ function warm(){
+   const connection=navigator.connection;
+   if(!url || warmed.has(url) || connection?.saveData || /2g/.test(connection?.effectiveType||'') || (!legacy && target.hasAttribute('src'))) return;
+   const link=outer.createElement('link');
+   link.rel=legacy?'preload':'prefetch';
+   if(legacy)link.as='script';
+   link.href=url;
+   link.fetchPriority='low';
+   link.onerror=()=>{warmed.delete(url);link.remove()};
+   warmed.add(url);
+   outer.head.append(link);
+ }
+ const cancel=()=>clearTimeout(timer);
+ element.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){cancel();timer=setTimeout(warm,130)}});
+ element.addEventListener('pointerleave',cancel);
+ element.addEventListener('pointerdown',cancel);
+ element.addEventListener('focusin',()=>{if(element.matches(':focus-visible'))warm()});
+}
 function launch(entry){
  const btn=entry.primary;
  if(btn.hasAttribute('download')){download(entry);return}
@@ -179,7 +206,7 @@ function render(){
  count.textContent=String(selected.length);cards.replaceChildren();rows.replaceChildren();
  for(const e of selected){
  const title=e.index===1?'Fieldglass':e.label.textContent.trim(),short=(desc[language]||desc.pl)[e.index];
- const b=button('',()=>launch(e),'card');b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="'+toolArtwork(e.index)+'"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||(e.index===22?({pl:'Statusy i następne kroki w Fieldglass',en:'Fieldglass status and follow-up',nl:'Fieldglass-status en vervolgacties'})[language]:'');const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
+ const b=button('',()=>launch(e),'card');prepareTool(b,e);b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="'+toolArtwork(e.index)+'"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||(e.index===22?({pl:'Statusy i następne kroki w Fieldglass',en:'Fieldglass status and follow-up',nl:'Fieldglass-status en vervolgacties'})[language]:'');const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
  const row=document.createElement('div');row.className='row';const n=button(title,()=>launch(e),'name');n.insertAdjacentHTML('afterbegin','<span class="tile" style="--bg:'+bg[e.group]+';--c:'+colors[e.group]+'">'+ico(e.group)+'</span>');const cat=document.createElement('span');cat.className='cat';cat.textContent=t[e.group];row.append(n,cat);
  row.append(downloadButton(e,t[11],false));rows.append(row);
  }
@@ -552,6 +579,7 @@ p{color:#bac9df;margin:0 0 16px}
           bar.style.setProperty('--n',[32,61,45,79,100][j%5]+'%');
           btn.querySelector('.holo').append(bar);
         }
+        prepareTool(btn,ordered.find(e=>e.key===key));
         btn.onclick = () => nodes[i].querySelector('.launch').click();
         return {key,btn,node:nodes[i],color};
       });
@@ -637,6 +665,7 @@ p{color:#bac9df;margin:0 0 16px}
         };
         const launch = node.querySelector('.launch');
         launch.setAttribute('aria-label',words[onlyFile?10:9]+' '+tool.name);
+        prepareTool(node,entry);
         launch.onclick = () => launchTool(entry);
         if (!onlyFile) {
           const save = document.createElement('button');
