@@ -378,6 +378,32 @@ p{color:#bac9df;margin:0 0 16px}
 @media(max-width:600px){.intro{display:block;padding:12px 0}.search{width:100%;margin-top:12px}.filters{margin-top:6px}.stage{--step:48vw;--size:min(52vw,28vh);height:calc(var(--size)*1.48)}.unit strong{display:none}.pager{gap:10px}.brand{font-size:14px}.languages button{padding:5px}.line{left:calc(50% + 84px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.current .holo{opacity:1}}
 .paused .unit *:after{animation-play-state:paused!important}.unit strong{text-wrap:balance}.unit:not(.current) img{filter:brightness(.93)}.stage{margin-bottom:14px}@media(max-height:750px){.pager{margin:12px auto}.stage{margin-bottom:6px}.intro{padding:10px 0}.filters{margin-top:5px}}
+
+.motion-field{position:absolute;inset:-8% -6% auto;width:112%;height:115%;mask-image:linear-gradient(transparent,#000 22%,#000 73%,transparent);opacity:.86;pointer-events:none;z-index:-1}
+.stage:before{animation:aurora 10s ease-in-out infinite alternate}
+@keyframes aurora{from{transform:translateX(-6%) scale(.96);opacity:.72}to{transform:translateX(6%) scale(1.09);opacity:1}}
+.unit .emitter{position:absolute;inset:auto 0 -2%;height:14%;pointer-events:none;transform:translateZ(1px);border-radius:50%}
+.emitter:before,.emitter:after{content:"";position:absolute;inset:0;border-radius:inherit}
+.current .emitter:before{border:1px solid currentColor;box-shadow:0 0 11px currentColor;animation:pulseRing 3.2s ease-out infinite}
+@keyframes pulseRing{from{opacity:.72;transform:scale(.9)}85%,to{opacity:0;transform:scale(1.55,1.9)}}
+.current .emitter:after{background:radial-gradient(ellipse,#fff 0%,currentColor 23%,transparent 68%);width:13%;height:35%;top:30%;animation:orbitLight 4.8s linear infinite}
+@keyframes orbitLight{
+  0%,100%{translate:-42% 0;opacity:.7}
+  25%{translate:335% -135%;opacity:.25}
+  50%{translate:715% 0;opacity:.75}
+  75%{translate:335% 135%;opacity:1}
+}
+.unit[aria-hidden=false]:not(.current) img{animation:drift 5.8s ease-in-out infinite;animation-delay:var(--phase)}
+@keyframes drift{0%,100%{transform:translateZ(14px) rotateZ(-1deg)}50%{transform:translate3d(0,-3.6%,21px) rotateZ(1deg)}}
+.unit img{rotate:var(--tilt,0 1 0 0deg);scale:1;transition:rotate .35s ease-out,scale .32s,translate .35s}
+@media(hover:hover) and (pointer:fine){.unit:hover img{scale:1.065}.unit:hover .emitter{box-shadow:0 0 24px currentColor}}
+.current .holo.bars i{animation:equalize 3s ease-in-out infinite alternate;animation-delay:var(--delay)}
+@keyframes equalize{0%{transform:scaleY(.38)}30%{transform:scaleY(1)}55%{transform:scaleY(.58)}100%{transform:scaleY(.95)}}
+.current .holo.calendar i{animation:dateGlow 3s infinite;animation-delay:var(--delay)}
+@keyframes dateGlow{0%,65%,100%{opacity:.4}25%{opacity:1;box-shadow:0 0 6px currentColor}}
+.stage.paused:before,.stage.paused .emitter:before,.stage.paused .emitter:after{animation-play-state:paused!important}
+.stage.paused .unit img{rotate:none;scale:1;translate:none}
+@media(prefers-reduced-motion:reduce){.stage:before,.emitter:before,.emitter:after,.holo:after{animation:none!important}.unit img,.unit:hover img{rotate:none;scale:1;translate:none}}
 </style>
       <header><canvas aria-hidden="true"></canvas><div class="frame">
       <nav><div class="brand"><div class="mark">RW</div><div>Rafał Wilk <b>AI</b></div></div>
@@ -438,6 +464,9 @@ p{color:#bac9df;margin:0 0 16px}
     const normalized = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l');
     const stage=get('.stage'), pager=get('.pager'), slider=get('.pager input');
     let position=0, selectedKey, units=[], timer, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const background = document.createElement('canvas');
+    background.className = 'motion-field';
+    background.setAttribute('aria-hidden','true');
     function schedule(){
       clearTimeout(timer);
       if(!paused && visible() && !document.hidden && units.length>1 && !input.value && !root.activeElement?.closest('article,input,.filters,.unit'))
@@ -479,6 +508,16 @@ p{color:#bac9df;margin:0 0 16px}
         const kind=[2,18,19].includes(id)?'calendar':[0,1,10,11,12,17,21,22].includes(id)?'list':'bars';
         btn.innerHTML='<img draggable="false" alt="" src="assets/studio-icons/tool-'+(id===23?0:id===22?19:Math.max(0,id))+'.jpg"><span aria-hidden="true" class="holo '+kind+'"></span><strong></strong>';
         btn.lastChild.textContent=name;
+        btn.insertAdjacentHTML('beforeend','<span class="emitter" aria-hidden="true"></span>');
+        btn.style.setProperty('--phase',-(i%7)*.78+'s');
+        btn.onpointermove = event => {
+          if (paused || event.pointerType !== 'mouse' || event.buttons) return;
+          const box = btn.getBoundingClientRect();
+          const x = (event.clientX-box.left)/box.width-.5;
+          const y = (event.clientY-box.top)/box.height-.5;
+          btn.style.setProperty('--tilt',[-y,x,0,Math.hypot(x,y)*20+'deg'].join(' '));
+        };
+        btn.onpointerleave = () => btn.style.removeProperty('--tilt');
         for(let j=0;j<(kind==='calendar'?12:kind==='list'?6:5);j++){
           const bar=document.createElement('i');
           bar.style.setProperty('--delay',j*.085+'s');
@@ -488,10 +527,11 @@ p{color:#bac9df;margin:0 0 16px}
         btn.onclick=()=>{if(i===position)nodes[i].querySelector('.launch').click();else move(i-position)};
         return {key,btn,node:nodes[i],color};
       });
-      stage.replaceChildren(...units.map(u=>u.btn));
+      stage.replaceChildren(background,...units.map(u=>u.btn));
       slider.max=units.length||1;
       position=Math.max(0,units.findIndex(u=>u.key===selectedKey));
-      stage.hidden=!units.length;pager.hidden=units.length<2;
+      stage.hidden=!units.length;pager.hidden=!units.length;
+      for(const control of pager.querySelectorAll('.prev,.next,output,input')) control.hidden=units.length<2;
       const t=terms[language];
       get('.prev').ariaLabel=t[13];get('.next').ariaLabel=t[14];slider.ariaLabel=words[0];
       playback();move(0);
@@ -504,7 +544,7 @@ p{color:#bac9df;margin:0 0 16px}
       stage.classList.toggle('paused',paused);
       schedule();
     }
-    get('.toggle').onclick=()=>{paused=!paused;playback()};
+    get('.toggle').onclick=()=>{paused=!paused;playback();if(!paused)restart()};
     get('.prev').onclick=()=>move(-1);get('.next').onclick=()=>move(1);
     slider.oninput=()=>move(+slider.value-position-1);
     let origin,swiped=false,lastWheel=-1000;
@@ -650,17 +690,57 @@ p{color:#bac9df;margin:0 0 16px}
       body:not(.rw-dashboard-mode):not(.app-open) #rw-dashboard-return{display:block!important;position:fixed;bottom:18px;left:18px;z-index:2147483600;background:#12243e;color:white;border:1px solid #ffffff50;border-radius:12px;padding:12px 19px;font:600 14px system-ui;cursor:pointer}
       body.rw-dashboard-mode{background:#f4f7fb} #download-message:not(:empty){z-index:2147483645!important}`;
     document.head.append(style);
-    const canvas = get('canvas');
+    const canvas = get('header canvas');
     const ctx = canvas.getContext('2d');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame, last = 0;
+    const field = get('.motion-field');
+    const ink = field.getContext('2d');
+    function drawField(t) {
+      const w = field.width, h = field.height;
+      ink.clearRect(0,0,w,h);
+      const hue = units[position]?.color || '#74beff';
+      const glow = ink.createLinearGradient(0,0,w,0);
+      glow.addColorStop(0,'#487ef4');
+      glow.addColorStop(.48,hue);
+      glow.addColorStop(1,'#52e0cc');
+      ink.strokeStyle = glow;
+      ink.fillStyle = glow;
+      ink.lineWidth = Math.max(.8,w/1750);
+      for (let band=0;band<2;band++) {
+        const direction = band ? -1 : 1;
+        const phase = direction*t*.65;
+        for (let line=0;line<13;line++) {
+          const f = line/12;
+          ink.globalAlpha = .045+.13*f;
+          ink.beginPath();
+          for (let j=0;j<=96;j++) {
+            const x=j/96;
+            const y=.43+band*.09+.14*Math.sin(x*6+phase+f*1.6)+.065*Math.sin(x*13-phase+f)+.10*(f-.5);
+            ink.lineTo(x*w,y*h);
+          }
+          ink.stroke();
+        }
+      }
+      for (let i=0;i<Math.min(86,Math.ceil(w/17));i++) {
+        const x=(i*.618034+t*(.004+i%5*.002))%1;
+        const y=1-((i*.371+t*(.02+i%4*.006))%1);
+        ink.globalAlpha=.12+.48*(.5+.5*Math.sin(i*37+t*2));
+        ink.beginPath();
+        ink.arc(x*w,y*h,(.75+i%3*.45)*Math.min(1.45,w/800),0,Math.PI*2);
+        ink.fill();
+      }
+    }
+    let frame, last = 0, elapsed = 0;
     function paint(time) {
       if (!visible() || document.hidden) return;
-      if (!reduced.matches) frame = requestAnimationFrame(paint);
+      if (paused && time) return;
+      if (!paused && !reduced.matches) frame = requestAnimationFrame(paint);
       if (time && time-last < 33) return;
+      if (last && time) elapsed += Math.min(time-last,80);
       last = time;
       const w = canvas.width, h = canvas.height;
-      const t = reduced.matches ? 0 : time / 1900;
+      const t = reduced.matches ? 0 : elapsed / 1900;
+      drawField(t);
       ctx.clearRect(0,0,w,h);
       const gradient = ctx.createLinearGradient(0,0,w,0);
       gradient.addColorStop(0,'#3664ff');
@@ -686,10 +766,13 @@ p{color:#bac9df;margin:0 0 16px}
       const scale = Math.min(devicePixelRatio,1.5);
       canvas.width = canvas.clientWidth*scale;
       canvas.height = canvas.clientHeight*scale;
+      field.width = field.clientWidth*scale;
+      field.height = field.clientHeight*scale;
       paint(0);
     }
     new ResizeObserver(restart).observe(canvas);
-    reduced.addEventListener('change',restart);
+    new ResizeObserver(restart).observe(field);
+    reduced.addEventListener('change',()=>{paused=reduced.matches;playback();restart()});
     document.addEventListener('visibilitychange',restart);
     let wasVisible = visible();
     const modeObserver = new MutationObserver(() => {
