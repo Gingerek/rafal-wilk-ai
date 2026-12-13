@@ -57,6 +57,34 @@ const rank=[0,23,22,2,1,...toolKeys.slice(3).map((_,i)=>i+3)];const ordered=entr
 let active=0,language=outer.documentElement.lang;
 try{language=parent.localStorage.getItem('rw_lang')||language}catch(e){}
 const el=id=>document.getElementById(id);
+function toolArtwork(id) {
+  if (id !== 22 && id !== 23) return 'assets/studio-icons/tool-' + id + '.jpg';
+  const route = id === 22;
+  const artwork = route ? `
+    <path d="M37 145C40 94 147 141 159 88" fill="none" stroke="#88fff0" stroke-width="8" stroke-linecap="round" stroke-dasharray="9 13"/>
+    <ellipse cx="46" cy="151" rx="28" ry="15" fill="#087971" stroke="#46e7c7" stroke-width="4"/>
+    <ellipse cx="46" cy="147" rx="12" ry="7" fill="#b9fff0"/>
+    <path id="pin" d="M124 139C109 121 72 87 72 60a52 48 0 0 1 104 0c0 29-34 60-52 79Z" fill="url(#edge)" transform="translate(-9 6)"/>
+    <path d="M124 139C109 121 72 87 72 60a52 48 0 0 1 104 0c0 29-34 60-52 79Z" fill="url(#face)" stroke="#adfff0" stroke-width="2"/>
+    <circle cx="124" cy="61" r="32" fill="#064e53" stroke="#55f7db" stroke-width="3"/>
+    <path d="M106 62l12 12 23-26" fill="none" stroke="white" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` : `
+    <g transform="translate(0 10) skewY(-6)">
+      <path d="M77 106L48 168M123 106l29 62M100 113v48" stroke="#9eb2cc" stroke-width="11" stroke-linecap="round"/>
+      <rect x="14" y="27" width="172" height="111" rx="14" fill="url(#edge)"/>
+      <rect x="20" y="21" width="166" height="109" rx="12" fill="url(#face)" stroke="#c9ffdf" stroke-width="2"/>
+      <rect x="29" y="36" width="148" height="85" rx="6" fill="#123d40"/>
+      <path d="M69 51a28 28 0 1 0 28 28H69Z" fill="#66e9ab"/>
+      <path d="M75 45v28h28a28 28 0 0 0-28-28" fill="#ffb951"/>
+      <path d="M118 59h43m-43 20h31m-31 20h39" stroke="#d4fff1" stroke-width="7" stroke-linecap="round"/>
+      <rect x="10" y="14" width="180" height="17" rx="8" fill="url(#face)" stroke="#cffff2" stroke-width="2"/>
+    </g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -13 220 220">
+    <defs>
+      <linearGradient id="face" x2=".8" y2="1"><stop stop-color="#ecfff9"/><stop offset=".23" stop-color="${route?'#41f0d0':'#6ff6a3'}"/><stop offset=".73" stop-color="${route?'#089b9c':'#139867'}"/><stop offset="1" stop-color="#034d55"/></linearGradient>
+      <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#82ffe9"/><stop offset=".6" stop-color="#04635e"/><stop offset="1" stop-color="#032e3b"/></linearGradient>
+    </defs>${artwork}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 function launch(entry){
  const btn=entry.primary;
  if(btn.hasAttribute('download')){download(entry);return}
@@ -151,7 +179,7 @@ function render(){
  count.textContent=String(selected.length);cards.replaceChildren();rows.replaceChildren();
  for(const e of selected){
  const title=e.index===1?'Fieldglass':e.label.textContent.trim(),short=(desc[language]||desc.pl)[e.index];
- const b=button('',()=>launch(e),'card');b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="assets/studio-icons/tool-'+(e.index===23?0:e.index===22?19:e.index)+'.jpg"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||(e.index===22?({pl:'Statusy i następne kroki w Fieldglass',en:'Fieldglass status and follow-up',nl:'Fieldglass-status en vervolgacties'})[language]:'');const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
+ const b=button('',()=>launch(e),'card');b.style.setProperty('--c',palette[e.index]||colors[e.group]);b.innerHTML='<span class="art"><img alt="" decoding="async" src="'+toolArtwork(e.index)+'"></span><span class="copy"><span class="ey"></span><span class="cardname"></span><span class="caption"></span><span class="arrow" aria-hidden="true">'+(e.primary.hasAttribute('download')?'↓':'↗')+'</span></span>';b.querySelector('.ey').textContent=t[e.group];b.querySelector('.cardname').textContent=title;b.querySelector('.caption').textContent=short||(e.index===22?({pl:'Statusy i następne kroki w Fieldglass',en:'Fieldglass status and follow-up',nl:'Fieldglass-status en vervolgacties'})[language]:'');const shell=document.createElement('div');shell.className='tool-card';shell.append(b,downloadButton(e,t[11],true));cards.append(shell);
  const row=document.createElement('div');row.className='row';const n=button(title,()=>launch(e),'name');n.insertAdjacentHTML('afterbegin','<span class="tile" style="--bg:'+bg[e.group]+';--c:'+colors[e.group]+'">'+ico(e.group)+'</span>');const cat=document.createElement('span');cat.className='cat';cat.textContent=t[e.group];row.append(n,cat);
  row.append(downloadButton(e,t[11],false));rows.append(row);
  }
@@ -491,7 +519,7 @@ p{color:#bac9df;margin:0 0 16px}
         btn.style.setProperty('--alpha',[1,.88,.57][a]||0);
         btn.style.zIndex=String(5-a);
         btn.style.pointerEvents=a>2?'none':'auto';
-        btn.tabIndex=a===0?0:-1;
+        btn.tabIndex=a<=2?0:-1;
         btn.setAttribute('aria-hidden',String(a>2));
         btn.classList.toggle('current',!a);
         node.hidden=!!a;
@@ -506,7 +534,7 @@ p{color:#bac9df;margin:0 0 16px}
         btn.className='unit';btn.style.setProperty('--tone',color);
         btn.setAttribute('aria-label',name);
         const kind=[2,18,19].includes(id)?'calendar':[0,1,10,11,12,17,21,22].includes(id)?'list':'bars';
-        btn.innerHTML='<img draggable="false" alt="" src="assets/studio-icons/tool-'+(id===23?0:id===22?19:Math.max(0,id))+'.jpg"><span aria-hidden="true" class="holo '+kind+'"></span><strong></strong>';
+        btn.innerHTML='<img draggable="false" alt="" src="'+toolArtwork(id)+'"><span aria-hidden="true" class="holo '+kind+'"></span><strong></strong>';
         btn.lastChild.textContent=name;
         btn.insertAdjacentHTML('beforeend','<span class="emitter" aria-hidden="true"></span>');
         btn.style.setProperty('--phase',-(i%7)*.78+'s');
@@ -524,7 +552,7 @@ p{color:#bac9df;margin:0 0 16px}
           bar.style.setProperty('--n',[32,61,45,79,100][j%5]+'%');
           btn.querySelector('.holo').append(bar);
         }
-        btn.onclick=()=>{if(i===position)nodes[i].querySelector('.launch').click();else move(i-position)};
+        btn.onclick = () => nodes[i].querySelector('.launch').click();
         return {key,btn,node:nodes[i],color};
       });
       stage.replaceChildren(background,...units.map(u=>u.btn));
