@@ -2615,7 +2615,28 @@ tr.selected td{
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
-</script></head>
+</script><style id="salary-results">
+.range-map .range-board .range-rail-safe{background:linear-gradient(90deg,#287a75,#56cbb1)!important}
+.range-map .range-board .range-rail-risk{background:linear-gradient(90deg,#566f99,#819dc9)!important}
+.range-board .range-rail .range-excess{background:#e9944f!important}
+.range-board .range-mid-gate::before{background:#f7fafc!important}
+.range-board .range-corridor .rate-beam{background:#ffc266!important;width:3px}
+.range-board .range-corridor .pin-card{border:1px solid #ffc266!important}
+.range-board .range-corridor .rate-pin{top:-13px}
+.range-map .range-board{min-height:0;padding:12px 17px}
+.range-map .range-corridor{margin-top:12px;height:110px}
+.summary-grid,.scenario-grid,.check-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.summary-grid .metric,.check-card,.scenario{min-width:0;overflow-wrap:anywhere}
+.summary-grid .metric strong{font-size:17px}
+.table-wrap{max-width:100%;overflow-x:auto}
+#availableTable{width:100%;min-width:550px;font-variant-numeric:tabular-nums}
+#availableTable :is(th,td){padding:10px 6px;font-size:12px}
+#availableTable th{white-space:normal;line-height:1.35}
+#availableTable td{white-space:nowrap}
+#availableTable tr.selected td{background:#164942!important;color:#ecfffb!important}
+@media(max-width:650px){.layout>*{min-width:0}.panel-body{padding:10px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
 <body>
 <header class="topbar">
   <div class="topbar-inner"><span class="work-art" aria-hidden="true"></span>
@@ -2798,27 +2819,6 @@ tr.selected td{
 
         <div class="message" id="messageOut">Enter the hourly rate to calculate checks.</div>
 
-        <details>
-          <summary id="moreDetailsSummary">Details</summary>
-          <div class="details-body">
-            <h3 id="checksSummary" style="margin:0 0 10px;font-size:15px">Checks</h3>
-            <div class="check-grid">
-              <div class="check-card" id="visualWageCheck">
-                <small id="visualWageTitle">Minimum wage</small>
-                <strong id="visualWageStatus">-</strong>
-                <span id="visualWageText">-</span>
-              </div>
-              <div class="check-card" id="visualRangeCheck">
-                <small id="visualRangeTitle">CAO range</small>
-                <strong id="visualRangeStatus">-</strong>
-                <span id="visualRangeText">-</span>
-              </div>
-              <div class="check-card" id="visualMidpointCheck">
-                <small id="visualMidpointTitle">Mid point</small>
-                <strong id="visualMidpointStatus">-</strong>
-                <span id="visualMidpointText">-</span>
-              </div>
-            </div>
             <div class="summary-grid" style="margin-top:10px">
               <div class="metric">
                 <small id="proposedRateLabel">Proposed rate</small>
@@ -2839,6 +2839,30 @@ tr.selected td{
                 <small id="minimumWageLabel">Minimum wage</small>
                 <strong id="wageOut">-</strong>
                 <span id="wageText">-</span>
+              </div>
+            </div>
+            <h3 id="pointsSummary" style="margin:18px 0 10px;font-size:15px">Minimum / Mid / Maximum by selected position</h3>
+            <div class="table-wrap"><table id="availableTable"></table></div>
+            <p class="note" id="auditNote">Point selection maps to the lower, middle or higher scale available for the selected position.</p>
+        <details open>
+          <summary id="moreDetailsSummary">Details</summary>
+          <div class="details-body">
+            <h3 id="checksSummary" style="margin:0 0 10px;font-size:15px">Checks</h3>
+            <div class="check-grid">
+              <div class="check-card" id="visualWageCheck">
+                <small id="visualWageTitle">Minimum wage</small>
+                <strong id="visualWageStatus">-</strong>
+                <span id="visualWageText">-</span>
+              </div>
+              <div class="check-card" id="visualRangeCheck">
+                <small id="visualRangeTitle">CAO range</small>
+                <strong id="visualRangeStatus">-</strong>
+                <span id="visualRangeText">-</span>
+              </div>
+              <div class="check-card" id="visualMidpointCheck">
+                <small id="visualMidpointTitle">Mid point</small>
+                <strong id="visualMidpointStatus">-</strong>
+                <span id="visualMidpointText">-</span>
               </div>
             </div>
             <div class="range-line" aria-hidden="true">
@@ -2862,9 +2886,7 @@ tr.selected td{
               <button class="btn ghost" id="resetBtn" type="button">Reset</button>
             </div>
 
-            <h3 id="pointsSummary" style="margin:18px 0 10px;font-size:15px">Minimum / Mid / Maximum by selected position</h3>
-            <div class="table-wrap"><table id="availableTable"></table></div>
-            <p class="note" id="auditNote">Point selection maps to the lower, middle or higher scale available for the selected position.</p>
+
 
           </div>
         </details>
