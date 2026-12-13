@@ -60,6 +60,39 @@
     frame.setAttribute('data-view-ready', '');
   }, true);
 </script>
+<script id="rw-fast-view">
+(() => {
+  const running=new WeakSet();
+  const previous=new WeakMap();
+  function showWhenReady(frame){
+    if(running.has(frame)||!frame.matches('.viewport iframe.show:not([data-view-ready])')) return;
+    running.add(frame);
+    const start=performance.now();
+    function check(){
+      const doc=frame.contentDocument;
+      if(!frame.matches('.show:not([data-view-ready])')||performance.now()-start>15000){
+        running.delete(frame);return;
+      }
+      if(doc && doc!==previous.get(frame) && doc.URL!=='about:blank' && doc.body && doc.readyState!=='loading' &&
+        (doc.readyState==='complete'||doc.defaultView?.performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd>0)){
+        frame.setAttribute('data-view-ready','');
+        previous.set(frame,doc);
+        running.delete(frame);
+        return;
+      }
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  }
+  document.addEventListener('load',event=>{
+    const f=event.target;
+    if(f instanceof HTMLIFrameElement && f.closest('.viewport') && f.contentDocument?.URL!=='about:blank') previous.set(f,f.contentDocument);
+  },true);
+  new MutationObserver(changes=>{
+    for(const {target} of changes) if(target instanceof HTMLIFrameElement) showWhenReady(target);
+  }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class','src','srcdoc']});
+})();
+</script>
 <style id="rw-critical-startup-guard">
   html{background:#05080d}
   /* Keep the lazy-loaded voice assistant from rendering as raw content on the homepage. */
@@ -343,7 +376,7 @@ body.rw-v2-ready.rw-v2-command-open:not(.app-open) .rw-v2-command-trigger::befor
 <script>
 document.addEventListener('DOMContentLoaded',function(){
  const host=document.createElement('div');host.id='rw-studio-host';
- const frame=document.createElement('iframe');frame.title='Rafał Wilk AI';frame.style.cssText='display:block;width:100%;height:100%;border:0';frame.src='studio-launcher.html?v=20261213-direct-v7';
+ const frame=document.createElement('iframe');frame.title='Rafał Wilk AI';frame.style.cssText='display:block;width:100%;height:100%;border:0';frame.src='studio-launcher.html?v=20261213-fast-v8';
  const back=document.createElement('button');back.id='rw-studio-return';back.type='button';back.hidden=true;
  const setLabel=()=>{back.textContent='← '+({pl:'Pulpit',en:'Dashboard',nl:'Dashboard'}[document.documentElement.lang]||'Pulpit')};setLabel();
  new MutationObserver(setLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -498,23 +531,23 @@ document.addEventListener('DOMContentLoaded',function(){
 </article>
 <div class="card"><div class="title" data-title-key="My Projects">My Projects</div><a class="btn" onclick="openMc()">Open</a></div></section>
 <section class="viewport">
-<iframe id="recruitmenthub" title="Recruitment Hub" data-src="modules/recruitment-hub.html?v=20261127-icons" loading="lazy"></iframe>
-<iframe id="sowcalculator" title="SOW Calculator" data-src="modules/sow-calculator.html?v=20261127-single" loading="lazy"></iframe>
-<iframe id="fieldglassprogress" title="Tracker freelancerów" data-src="modules/fieldglass-progress.html?v=20261208" loading="lazy"></iframe>
-<iframe id="fieldglassassistant" title="Fieldglass | Asystent Procedur" data-src="modules/asystent-procedur-fieldglass.html?v=20261127-single" loading="lazy"></iframe>
-<iframe id="appframe" title="Aplikacja" loading="lazy"></iframe>
-<iframe id="preidcandidate" title="Pre ID" data-src="modules/pre-id-candidate.html?v=20261127-icons" loading="lazy"></iframe>
-<iframe id="managermeetingtracker" title="Rejestr spotkań z managerami" data-src="modules/manager-meeting-tracker.html?v=20261127-icons" loading="lazy"></iframe>
+<iframe id="recruitmenthub" title="Recruitment Hub" data-src="modules/recruitment-hub.html?v=20261127-icons" loading="eager"></iframe>
+<iframe id="sowcalculator" title="SOW Calculator" data-src="modules/sow-calculator.html?v=20261127-single" loading="eager"></iframe>
+<iframe id="fieldglassprogress" title="Tracker freelancerów" data-src="modules/fieldglass-progress.html?v=20261208" loading="eager"></iframe>
+<iframe id="fieldglassassistant" title="Fieldglass | Asystent Procedur" data-src="modules/asystent-procedur-fieldglass.html?v=20261127-single" loading="eager"></iframe>
+<iframe id="appframe" title="Aplikacja" loading="eager"></iframe>
+<iframe id="preidcandidate" title="Pre ID" data-src="modules/pre-id-candidate.html?v=20261127-icons" loading="eager"></iframe>
+<iframe id="managermeetingtracker" title="Rejestr spotkań z managerami" data-src="modules/manager-meeting-tracker.html?v=20261127-icons" loading="eager"></iframe>
 
-<iframe id="homeofficetracker" title="Home Office Tracker" data-src="modules/home-office-tracker.html?v=20261127-icons" loading="lazy"></iframe>
-<iframe id="redukcja" title="Redukcja" data-src="modules/redukcja.html?v=20261127-icons" loading="lazy"></iframe>
-<iframe id="rekentoolcombined" title="RekenTool Professional & General Staffing" data-src="modules/rekentool-combined.html?v=20261127-lang" loading="lazy"></iframe>
-<iframe id="rekentoolgeneralstaffing" title="RekenTool General Staffing" data-src="modules/rekentool-general-staffing.html?v=20261127-lang" loading="lazy"></iframe>
-<iframe id="rekentoolprofessionalstaffing" title="RekenTool Professional Staffing" data-src="modules/rekentool-professional-staffing.html?v=20261127-lang" loading="lazy"></iframe>
-<iframe id="rekentoolpayroll" title="RekenTool Payroll" data-src="modules/rekentool-pay-roll.html?v=20261127-lang" loading="lazy"></iframe>
-<iframe id="rolerange" title="Role &amp; Range" data-src="modules/role-range.html?v=20261127-icons" loading="lazy"></iframe>
-<iframe id="msdcaosalarycheck" title="MSD CAO Salary Check" data-src="modules/msd-cao-salary-check.html?v=20261213-results" loading="lazy"></iframe>
-<iframe id="mycompany" data-src="modules/my-company.html?v=20261127-icons" title="My Projects" loading="lazy"></iframe></section>
+<iframe id="homeofficetracker" title="Home Office Tracker" data-src="modules/home-office-tracker.html?v=20261127-icons" loading="eager"></iframe>
+<iframe id="redukcja" title="Redukcja" data-src="modules/redukcja.html?v=20261127-icons" loading="eager"></iframe>
+<iframe id="rekentoolcombined" title="RekenTool Professional & General Staffing" data-src="modules/rekentool-combined.html?v=20261127-lang" loading="eager"></iframe>
+<iframe id="rekentoolgeneralstaffing" title="RekenTool General Staffing" data-src="modules/rekentool-general-staffing.html?v=20261127-lang" loading="eager"></iframe>
+<iframe id="rekentoolprofessionalstaffing" title="RekenTool Professional Staffing" data-src="modules/rekentool-professional-staffing.html?v=20261127-lang" loading="eager"></iframe>
+<iframe id="rekentoolpayroll" title="RekenTool Payroll" data-src="modules/rekentool-pay-roll.html?v=20261127-lang" loading="eager"></iframe>
+<iframe id="rolerange" title="Role &amp; Range" data-src="modules/role-range.html?v=20261127-icons" loading="eager"></iframe>
+<iframe id="msdcaosalarycheck" title="MSD CAO Salary Check" data-src="modules/msd-cao-salary-check.html?v=20261213-results" loading="eager"></iframe>
+<iframe id="mycompany" data-src="modules/my-company.html?v=20261127-icons" title="My Projects" loading="eager"></iframe></section>
 </main>
 
 <script id="rw-force-xlsx-download">
@@ -679,11 +712,12 @@ function openMyCompany(){
     if (pending) return pending;
     pending = new Promise(function(resolve, reject){
       const script = document.createElement('script');
+      script.fetchPriority = "high";
       script.src = SRC;
       script.async = true;
       script.defer = true;
       script.onload = function(){ window.__rwLegacyAppsLoaded = true; resolve(); };
-      script.onerror = reject;
+      script.onerror = function(error){ pending=null;script.remove();reject(error); };
       document.head.appendChild(script);
     });
     return pending;
