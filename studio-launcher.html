@@ -233,4 +233,317 @@ reducedMotion.addEventListener('change', stopRail);
 prev.onclick=()=>slide(-1);next.onclick=()=>slide(1);cards.onscroll=arrows;window.addEventListener('resize',arrows);
 q.oninput=render;document.onkeydown=e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}};
 new MutationObserver(()=>{language=outer.documentElement.lang;render()}).observe(outer.documentElement,{attributes:true,attributeFilter:['lang']});
-render();parent.studioReady();</script></html>
+render();parent.studioReady();</script>
+<script>
+(() => {
+  function start() {
+    const launchTool = launch;
+    const cards = ordered.map(entry => entry.label.closest('.card'));
+    if (!cards.length) return;
+    const host = document.createElement('div');
+    host.id = 'rw-dashboard';
+    const root = host.attachShadow({mode:'open'});
+    const labels = {
+      pl:['Panel narzędzi','Szukaj narzędzia','Wszystkie','Ulubione','Rekrutacja','Finanse','Dokumenty','Śledzenie','Projekty','Otwórz','Pobierz','Dodaj do ulubionych','Usuń z ulubionych','Brak wyników','Pokaż wszystkie','Studio','Panel','Oznacz narzędzie gwiazdką, aby dodać je do ulubionych.'],
+      en:['Tool dashboard','Search tools','All tools','Favorites','Recruitment','Finance','Documents','Tracking','Projects','Open','Download','Add to favorites','Remove from favorites','No results','Show all','Studio','Dashboard','Select a star to add a tool to your favorites.'],
+      nl:['Mijn werkruimte','Zoek een hulpmiddel','Alles','Favorieten','Werving','Financiën','Documenten','Registratie','Projecten','Openen','Downloaden','Toevoegen aan favorieten','Verwijderen uit favorieten','Geen resultaten','Alles tonen','Studio','Dashboard','Klik op een ster om een favoriet toe te voegen.']
+    };
+    const types = ['all','favorites','recruitment','finance','documents','tracking','projects'];
+    const colors = {
+      recruitment:['#175bbc','#e5efff'],finance:['#057469','#dcf6ef'],documents:['#7441af','#f1eaff'],
+      tracking:['#a34a15','#ffecdd'],projects:['#a53363','#fde8f1']
+    };
+    const art = {
+      search:'M18 18l4 4 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+      star:'M12 2.8l2.9 6 6.6.9-4.8 4.7 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.7 6.6-.9Z',
+      save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',arrow:'M3 12h17m-6-6 6 6-6 6',
+      studio:'M3 12h2l2-6 4 14 3-17 3 13 2-4h2',
+      sheet:'M4 4h16v16H4zM4 9h16M4 14h16M10 9v11',
+      calc:'M5 3h14v18H5zM8 7h8M9 12h.2M15 12h.2M9 16h.2M15 16h.2'
+    };
+    const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+art[key]+'"/></svg>';
+    root.innerHTML = `<style>*{box-sizing:border-box}
+:host{color:#152640;font:15px/1.5 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;text-align:left;background:#f4f7fb}
+button,input{font:inherit;color:inherit}
+button{border:none;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid #45a5ff;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{width:min(1280px,91%);margin:auto}
+header{background:#0b1830;color:white;position:relative;overflow:hidden}
+canvas{position:absolute;width:66%;height:100%;right:0;top:0;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 35%)}
+nav,.brand,.controls,.languages,.filters,.line,.actions,.search{display:flex;align-items:center}
+nav,.line,.actions{justify-content:space-between}
+nav{height:76px;position:relative;border-bottom:1px solid #ffffff20}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.6px;gap:11px}
+.brand b{color:#64e3d2;font-weight:600}
+.mark{width:37px;height:37px;display:grid;place-items:center;background:#6be6d4;color:#09213a;font-size:15px;letter-spacing:-1px;border-radius:11px;font-weight:800}
+.controls{gap:22px}
+.languages{background:#0c1a32cc;border:1px solid #ffffff36;border-radius:10px;padding:3px}
+.languages button{font-size:12px;padding:5px 10px;border-radius:7px;font-weight:600}
+.languages [aria-pressed=true]{background:white;color:#112745}
+.studio{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.intro{position:relative;padding:34px 0 42px}
+h1{font-size:clamp(32px,3.3vw,48px);font-weight:600;line-height:1.13;margin:0 0 23px;letter-spacing:-1.6px}
+.search{width:min(540px,100%);height:52px;background:white;color:#4a6078;border-radius:13px;padding:0 16px;gap:12px;box-shadow:0 9px 28px #030e2033}
+input{width:100%;min-width:0;background:none;border:0;font-size:16px;color:#0b1830}
+input:focus-visible{outline:none}
+.search:focus-within{box-shadow:0 0 0 3px #63decc}
+kbd{font-family:inherit;font-size:12px;white-space:nowrap;border:1px solid #d5deea;border-radius:6px;padding:2px 6px}
+.filters{gap:6px;flex-wrap:wrap;margin:26px 0 22px}
+.filters button{border:1px solid transparent;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;color:#465970}
+.filters button:hover{background:#e5edf7}
+.filters [aria-pressed=true]{background:#162b48;color:white}
+.filters [aria-pressed=true]:hover{background:#24446c}
+.count{margin-left:auto;font-size:13px;color:#52637a}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:18px;padding-bottom:48px}
+article{background:white;border:1px solid #dee5ee;border-radius:18px;padding:21px;position:relative;display:flex;flex-direction:column;box-shadow:0 3px 6px #183a5f04;transition:box-shadow .24s,transform .24s,border-color .24s;animation:arrive .42s ease-out backwards;animation-delay:var(--delay);min-height:218px}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+article:hover{transform:translateY(-4px);border-color:#b9cddd;box-shadow:0 12px 26px #152b4810}
+.symbol{width:45px;height:45px;border-radius:13px;display:grid;place-items:center;background:var(--wash);color:var(--accent);transition:transform .28s}
+article:hover .symbol{transform:scale(1.07) rotate(-5deg)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.symbol svg{width:27px;height:27px}
+.star,.save{z-index:1;position:relative;width:35px;height:35px;display:grid;place-items:center;border-radius:9px;color:#64758c}
+.star:hover,.save:hover{background:#eef3f8;color:#142e51}
+.star[aria-pressed=true] svg{fill:#ffc764;stroke:#aa6303}
+h2{font-size:18px;line-height:1.25;letter-spacing:-.38px;margin:17px 0 7px;font-weight:650}
+p{margin:0 0 16px;color:#52657b;font-size:14px;line-height:1.48}
+.actions{margin-top:auto;min-height:34px}
+.launch{font-size:14px;font-weight:650;color:var(--accent);display:flex;align-items:center;gap:8px}
+.launch:after{content:"";position:absolute;inset:0;border-radius:18px}
+.launch svg{width:17px;transition:transform .2s}
+article:hover .launch svg{transform:translateX(4px)}
+.empty{padding:42px 12px;text-align:center}
+.empty button{color:#135bab;font-weight:600}
+@media(min-width:950px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1290px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.controls{gap:10px}.brand{font-size:16px;gap:7px}.mark{width:31px;height:31px;font-size:13px}.languages button{padding:5px 7px}.studio span,kbd,.count{display:none}.studio{padding:5px}nav{height:64px}.intro{padding:26px 0}.filters{flex-wrap:nowrap;overflow-x:auto;margin:16px 0;padding-bottom:5px}.filters button{white-space:nowrap;padding:8px 11px}.tiles{gap:12px}article{min-height:0;padding:17px}canvas{opacity:.6}h1{font-size:29px}h2{margin-top:12px}p{margin-bottom:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;transform:none!important}}</style>
+      <header><canvas aria-hidden="true"></canvas><div class="frame">
+      <nav><div class="brand"><div class="mark">RW</div><div>Rafał Wilk <b>AI</b></div></div>
+      <div class="controls"><button class="studio">${icon('studio')}<span>Studio</span></button>
+      <div class="languages" role="group" aria-label="Language"><button>PL</button><button>EN</button><button>NL</button></div></div></nav>
+      <div class="intro"><h1></h1><label class="search">${icon('search')}<input type="search"><kbd>Ctrl K</kbd></label></div></div></header>
+      <main class="frame"><div class="filters"></div><div class="tiles"></div>
+      <div class="empty" hidden><p></p><button></button></div></main>`;
+    const get = selector => root.querySelector(selector);
+    const input = get('input');
+    const storageKey = 'rw.dashboard.favorites';
+    let favorites = new Set();
+    try { favorites = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch {}
+    let filter = 'all';
+    let language;
+    let words;
+    const fallback = {
+      'Recruitment Tracker Demo':['recruitment','sheet',['Recruitment Tracker Demo','Recruitment Tracker Demo','Recruitment Tracker Demo'],['Przykładowy tracker rekrutacji w Excelu.','Sample recruitment tracker in Excel.','Voorbeeld van een wervingstracker in Excel.']],
+      'Tracker freelancerów':['tracking','sheet',['Tracker freelancerów','Freelancer Tracker','Freelancetracker'],['Statusy i kolejne kroki w Fieldglass.','Track status and next steps in Fieldglass.','Status en vervolgstappen in Fieldglass.']],
+      'SOW Calculator':['finance','calc',['SOW Calculator','SOW Calculator','SOW Calculator'],['Oblicz terminy i liczbę dni kontraktu.','Calculate contract dates and duration.','Bereken contractdatums en looptijd.']]
+    };
+    const descriptions = [
+      ['Śledź rekrutacje i twórz raporty PDF dla agencji.','Track vacancies and create supplier PDF reports.','Volg vacatures en maak PDF-rapporten voor bureaus.'],
+      ['Znajdź procedurę i przejdź przez kolejne kroki.','Find a procedure and follow each step.','Zoek een procedure en volg de stappen.'],
+      null,
+      ['Oszacuj koszty i budżet kontraktu.','Estimate contract costs and budget.','Bereken de kosten en het contractbudget.'],
+      ['Oblicz marżę, koszty i stawkę dla klienta.','Calculate costs, margin and client rates.','Bereken kosten, marge en klanttarief.'],
+      ['Porównaj stawki i koszty zatrudnienia.','Compare rates and staffing costs.','Vergelijk tarieven en personeelskosten.'],
+      ['Oblicz stawki dla obu modeli zatrudnienia.','Calculate rates for both staffing models.','Bereken tarieven voor beide modellen.'],
+      ['Oblicz stawki General Staffing.','Calculate General Staffing rates.','Bereken tarieven voor General Staffing.'],
+      ['Oblicz stawki Professional Staffing.','Calculate Professional Staffing rates.','Bereken tarieven voor Professional Staffing.'],
+      ['Oblicz stawki w modelu Payroll.','Calculate payroll rates.','Bereken payrolltarieven.'],
+      ['Zapisz wymagania podczas rozmowy z menedżerem.','Capture job requirements during the intake call.','Leg functie-eisen vast tijdens het intakegesprek.'],
+      ['Przygotuj Pre-ID i oblicz stawkę dla klienta.','Prepare a Pre-ID and calculate the bill rate.','Maak een Pre-ID en bereken het klanttarief.'],
+      ['Porównaj CV z wymaganiami stanowiska.','Compare a CV with job requirements.','Vergelijk een cv met de functie-eisen.'],
+      ['Oblicz podwyżkę dla wybranego roku.','Calculate a merit increase by year.','Bereken de salarisverhoging per jaar.'],
+      ['Sprawdź poziom stanowiska i widełki płacowe.','Find job levels and salary ranges.','Bekijk functieniveaus en salarisschalen.'],
+      ['Sprawdź wynagrodzenie według skali CAO.','Check salary against the CAO scale.','Toets het salaris aan de cao-schaal.'],
+      ['Zestawienie podwyżek dla 350 pozycji.','Review up to 350 merit increases.','Bekijk maximaal 350 salarisverhogingen.'],
+      ['Przeglądaj dane agencji i partnerów.','Review agency and partner information.','Bekijk gegevens van bureaus en partners.'],
+      ['Zapisuj spotkania i ustalenia z menedżerami.','Track meetings and agreements with managers.','Houd gesprekken en afspraken met managers bij.'],
+      ['Policz dni w biurze, w domu i nieobecności.','Count office days, remote work and absences.','Tel kantoor-, thuiswerk- en verzuimdagen.'],
+      ['Sprawdź bilans tygodnia i dane z Garmin i Fitatu.','Review weekly totals and Garmin and Fitatu data.','Bekijk weektotalen en gegevens van Garmin en Fitatu.'],
+      ['Zarządzaj projektami, dokumentami i rozliczeniami.','Manage projects, documents and expenses.','Beheer projecten, documenten en kosten.']
+    ];
+    function item(card) {
+      const title = card.querySelector('.title');
+      const key = title.dataset.titleKey || title.textContent;
+      const custom = fallback[key];
+      const index = ['pl','en','nl'].indexOf(language);
+      let name = custom?.[2][index] || title.textContent;
+      if (key.startsWith('Fieldglass |')) name = ['Fieldglass | Asystent procedur','Fieldglass | Procedure guide','Fieldglass | Proceduregids'][index];
+      return {card,key,name,type:custom?.[0] || (/^RekenTool|^Merit|^MSD|^New Bill|^Contract/.test(key) ? 'finance' : card.dataset.category || 'projects'),
+        picture:custom ? icon(custom[1]) : card.querySelector('.rw-v2-icon')?.innerHTML || icon('sheet'),
+        desc:custom?.[3][index] || descriptions[toolKeys.indexOf(key)]?.[index] || card.querySelector('.rw-v2-card-desc')?.textContent || ''};
+    }
+    const normalized = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l');
+    function render() {
+      const query = normalized(input.value.trim());
+      const shown = cards.map(item).filter(tool =>
+        (filter === 'all' || (filter === 'favorites' ? favorites.has(tool.key) : tool.type === filter)) &&
+        normalized([tool.name,tool.key,tool.desc].join(' ')).includes(query));
+      get('.count').textContent = shown.length+' / '+cards.length;
+      get('.empty').hidden = shown.length > 0;
+      get('.empty p').textContent = filter === 'favorites' && !favorites.size ? words[17] : words[13];
+      get('.tiles').replaceChildren(...shown.map((tool,i) => {
+        const node = document.createElement('article');
+        const [accent,wash] = colors[tool.type] || colors.projects;
+        node.style.setProperty('--accent',accent);
+        node.style.setProperty('--wash',wash);
+        node.style.setProperty('--delay',query ? '0ms' : Math.min(i,8)*36+'ms');
+        const entry = ordered.find(e => e.label === tool.card.querySelector('.title'));
+        const action = entry.primary;
+        const onlyFile = action.hasAttribute('download');
+        node.innerHTML = `<div class="line"><div class="symbol">${tool.picture}</div><button class="star">${icon('star')}</button></div>
+          <h2></h2><p></p><div class="actions"><button class="launch">${words[onlyFile?10:9]}${icon(onlyFile?'save':'arrow')}</button></div>`;
+        node.querySelector('h2').textContent = tool.name;
+        node.querySelector('p').textContent = tool.desc;
+        const star = node.querySelector('.star');
+        function updateStar() {
+          const saved = favorites.has(tool.key);
+          star.setAttribute('aria-pressed',String(saved));
+          star.title = words[saved?12:11]+' · '+tool.name;
+          star.setAttribute('aria-label',star.title);
+        }
+        updateStar();
+        star.onclick = () => {
+          if (favorites.has(tool.key)) favorites.delete(tool.key);
+          else favorites.add(tool.key);
+          try { localStorage.setItem(storageKey,JSON.stringify([...favorites])); } catch {}
+          updateStar();
+          if (filter === 'favorites') render();
+        };
+        const launch = node.querySelector('.launch');
+        launch.setAttribute('aria-label',words[onlyFile?10:9]+' '+tool.name);
+        launch.onclick = () => launchTool(entry);
+        if (!onlyFile) {
+          const save = document.createElement('button');
+          save.className = 'save';
+          save.title = words[10]+' '+tool.name;
+          save.setAttribute('aria-label',save.title);
+          save.innerHTML = icon('save');
+          save.onclick = () => download(entry);
+          node.querySelector('.actions').append(save);
+        }
+        return node;
+      }));
+    }
+    function select(type) {
+      filter = type;
+      root.querySelectorAll('.filters button').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.type === type)));
+      render();
+    }
+    function translate() {
+      language = outer.querySelector('[data-rw-home-lang][aria-pressed=true]')?.dataset.rwHomeLang || outer.documentElement.lang.slice(0,2);
+      if (!labels[language]) language = 'pl';
+      words = labels[language];
+      host.lang = language;
+      get('h1').textContent = words[0];
+      input.placeholder = words[1];
+      input.setAttribute('aria-label',words[1]);
+      get('.empty button').textContent = words[14];
+      get('.studio').setAttribute('aria-label',words[15]);
+      back.textContent = '← '+words[16];
+      root.querySelectorAll('.languages button').forEach(btn => btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase() === language)));
+      get('.filters').replaceChildren(...types.map((type,i) => {
+        const btn = document.createElement('button');
+        btn.textContent = words[i+2];
+        btn.dataset.type = type;
+        btn.onclick = () => select(type);
+        return btn;
+      }));
+      get('.filters').insertAdjacentHTML('beforeend','<span class="count" aria-live="polite"></span>');
+      select(filter);
+    }
+    input.oninput = render;
+    input.onkeydown = event => {
+      if (event.key === 'Enter' && !event.isComposing) get('.launch')?.click();
+    };
+    get('.empty button').onclick = () => { input.value = ''; select('all'); };
+    root.querySelectorAll('.languages button').forEach(btn => {
+      btn.onclick = () => {
+        outer.querySelector('[data-rw-home-lang="'+btn.textContent.toLowerCase()+'"]')?.click();
+        translate();
+      };
+    });
+    const back = document.createElement('button');
+    back.id = 'rw-dashboard-return';
+    const body = document.body;
+    const visible = () => body.classList.contains('rw-dashboard-mode') && !outer.body.classList.contains('app-open') && !outer.body.classList.contains('rw-workshop-options');
+    get('.studio').onclick = () => body.classList.remove('rw-dashboard-mode');
+    back.onclick = () => { translate(); body.classList.add('rw-dashboard-mode'); };
+    window.addEventListener('keydown', event => {
+      if (!visible() || outer.querySelector('#mc_gate')?.offsetWidth) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        input.focus();
+        input.select();
+      } else if (event.key === '/' && root.activeElement !== input) {
+        event.preventDefault(); event.stopImmediatePropagation(); input.focus();
+      } else if (root.activeElement === input) event.stopImmediatePropagation();
+    },true);
+    translate();
+    body.append(host,back);
+    body.classList.add('rw-dashboard-mode');
+    const style = document.createElement('style');
+    style.textContent = `
+      #rw-dashboard,#rw-dashboard-return{display:none!important}
+      body.rw-dashboard-mode:not(.app-open) #rw-dashboard{display:block!important;position:fixed!important;inset:0!important;z-index:100000!important;overflow:auto!important;overscroll-behavior:contain}
+      body.rw-dashboard-mode > :is(main,aside){display:none!important}
+      body.rw-dashboard-mode:not(.app-open){overflow:hidden!important}
+      body:not(.rw-dashboard-mode):not(.app-open) #rw-dashboard-return{display:block!important;position:fixed;bottom:18px;left:18px;z-index:2147483600;background:#12243e;color:white;border:1px solid #ffffff50;border-radius:12px;padding:12px 19px;font:600 14px system-ui;cursor:pointer}
+      body.rw-dashboard-mode{background:#f4f7fb} #download-message:not(:empty){z-index:2147483645!important}`;
+    document.head.append(style);
+    const canvas = get('canvas');
+    const ctx = canvas.getContext('2d');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame, last = 0;
+    function paint(time) {
+      if (!visible() || document.hidden) return;
+      if (!reduced.matches) frame = requestAnimationFrame(paint);
+      if (time && time-last < 33) return;
+      last = time;
+      const w = canvas.width, h = canvas.height;
+      const t = reduced.matches ? 0 : time / 1900;
+      ctx.clearRect(0,0,w,h);
+      const gradient = ctx.createLinearGradient(0,0,w,0);
+      gradient.addColorStop(0,'#3664ff');
+      gradient.addColorStop(.58,'#449ffd');
+      gradient.addColorStop(1,'#52efd6');
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(1,w/1050);
+      for (let i=0;i<38;i++) {
+        const f = i/37;
+        ctx.globalAlpha = .18+.55*f;
+        ctx.beginPath();
+        for (let j=0;j<=140;j++) {
+          const x = j/140;
+          const y = .58 + .24*Math.sin(6*x+t+f*2.7) + .105*Math.cos(10*x-t*.65+f*3) + .17*(f-.5);
+          ctx.lineTo(x*w,y*h);
+        }
+        ctx.stroke();
+      }
+    }
+    function restart() {
+      cancelAnimationFrame(frame);
+      if (!visible()) return;
+      const scale = Math.min(devicePixelRatio,1.5);
+      canvas.width = canvas.clientWidth*scale;
+      canvas.height = canvas.clientHeight*scale;
+      paint(0);
+    }
+    new ResizeObserver(restart).observe(canvas);
+    reduced.addEventListener('change',restart);
+    document.addEventListener('visibilitychange',restart);
+    let wasVisible = visible();
+    const modeObserver = new MutationObserver(() => {
+      if (visible() === wasVisible) return;
+      wasVisible = visible();
+      if (wasVisible) translate();
+      restart();
+    });
+    for (const element of [body,outer.body]) modeObserver.observe(element,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(translate).observe(outer.documentElement,{attributes:true,attributeFilter:['lang']});
+  }
+  start();
+})();
+</script></html>
