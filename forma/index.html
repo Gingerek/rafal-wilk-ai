@@ -280,6 +280,18 @@ button.finger.on{border-radius:50%!important;padding-bottom:0}
  nav button.navLight.on .navIcon{filter:drop-shadow(0 1px 5px #FFB13B44)}
  nav button.navLight span{font-size:12px;font-weight:650;letter-spacing:0}
 }
+
+.nutritionAnalysis{display:grid;gap:12px}
+.nutrientStatus{border-radius:16px;background:#1a3e5863;padding:11px 13px;border:1px solid #9ed5e626}
+.nutrientTop,.nutrientBottom{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nutrientTop b{font-size:15px}.nutrientTop strong{font-size:22px;color:white!important}
+.nutrientTop small{font-size:12px}
+.nutritionMacroBar{width:100%;height:13px;display:block;margin:10px 0;color-scheme:only dark;forced-color-adjust:none}
+.nutrientBottom{font-size:12px;color:#cce7f3}.nutrientBottom strong{font-size:12px;color:#cce7f3}
+.nutrientStatus.low .nutrientBottom strong{color:#FFDA8C!important}.nutrientStatus.over .nutrientBottom strong{color:#FFADB3!important}.nutrientStatus.ok .nutrientBottom strong{color:#AAF1DA!important}
+.nutritionAnalysis h4{margin:8px 0 0;font-size:16px;color:#f5fbff}.nutritionTip{padding:10px 12px;border-left:3px solid #FFAB22;background:#193b5566;border-radius:12px}
+.nutritionTip b{font-size:15px;color:#ffdc93}.nutritionTip p{margin:5px 0 0;font-size:14px;line-height:1.45}
+.nutritionExplain{padding:10px!important;box-shadow:none!important;background:transparent!important;margin:0!important}.nutritionExplain summary{font-size:12px;cursor:pointer}.nutritionExplain p{font-size:12px;margin:9px 0 0}.nutritionExplain a{color:#bcecff!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -522,12 +534,55 @@ function calorieWarning(d){
  return '<aside class="calWarning" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2 21H22L12 3Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9V14M12 17V17.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Przekroczony limit kalorii</b><strong>+'+(n.estimate?'~':'')+val(excess)+' kcal</strong><small>'+esc(stamp(d))+' · '+(n.estimate?'ok. ':'')+val(n.total.kcal)+' / '+val(limit)+' kcal</small></div></aside>';
 }
 function tile(label,value,unit='',hint='',cls=''){return '<div class="tile '+cls+'"><span>'+esc(label)+'</span><strong>'+esc(value)+(unit?' <small>'+esc(unit)+'</small>':'')+'</strong><small>'+esc(hint)+'</small></div>'}
+function nutritionTargets(){
+ const k=Number(db.cfg.kcal),round5=x=>Math.round(x/5)*5;
+ if(!finite(k)||k<=0)return null;
+ const protein=[150,170],fat=[round5(k*.25/9),round5(k*.35/9)];
+ const carbs=[Math.max(0,round5((k-protein[1]*4-fat[1]*9)/4)),Math.max(0,round5((k-protein[0]*4-fat[0]*9)/4))];
+ return {protein,fat,carbs,kcal:k};
+}
+function nutritionMacroStatus(d,key,n,targets){
+ const v=n.total[key],target=targets[key],raw=db['d:'+d]||{};
+ const partial=n.meals.length>0&&n.meals.some(m=>!finite(m[key]))&&!(finite(raw[key])&&raw[key]>0);
+ if(!finite(v))return {key,v,target,partial:true,kind:'missing',label:'Brak danych'};
+ const lo=target[0],hi=target[1],estimated=n.meals.some(m=>m.estimated&&finite(m[key]))&&!(finite(raw[key])&&raw[key]>0),prefix=(estimated||partial)?'~':'';
+ if(v>hi)return {key,v,target,partial,estimated,kind:'over',label:prefix+val(v-hi)+' g ponad zakres planu'};
+ if(v<lo)return {key,v,target,partial,estimated,kind:partial?'missing':'low',label:partial?'Dane częściowe':'Do zakresu: '+prefix+val(lo-v)+' g'};
+ return {key,v,target,partial,estimated,kind:'ok',label:partial?'Zapis częściowy':'W zakresie planu'};
+}
+function nutritionMacroBar(m){
+ const [lo,hi]=m.target,max=Math.max(hi*1.25,finite(m.v)?m.v*1.04:0,1),x=300*lo/max,w=300*(hi-lo)/max,p=finite(m.v)?Math.min(300,300*m.v/max):0;
+ const color=m.kind==='over'?'#ff697a':m.kind==='low'?'#FFAA22':m.kind==='ok'?'#71D9E8':'#8CA9BA';
+ return '<svg class="nutritionMacroBar" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="2" width="298" height="14" rx="7" fill="#759eb744"/><rect x="'+(1+x)+'" y="2" width="'+w+'" height="14" rx="4" fill="#B2F1E64a"/>'+(p>0?'<rect x="1" y="5" width="'+Math.max(0,p-2)+'" height="8" rx="4" fill="'+color+'"/>':'')+'<line x1="'+x+'" x2="'+x+'" y1="0" y2="18" stroke="#E3F8FC" stroke-opacity=".62"/><line x1="'+(x+w)+'" x2="'+(x+w)+'" y1="0" y2="18" stroke="#E3F8FC" stroke-opacity=".62"/></svg>';
+}
+function mealAnalysis(d){
+ const n=mealSummary(d),targets=nutritionTargets();if(!targets)return '<p>Brak ustawionego celu kalorycznego.</p>';
+ const names={protein:'Białko',fat:'Tłuszcze',carbs:'Węglowodany'};
+ const states=['protein','fat','carbs'].map(k=>nutritionMacroStatus(d,k,n,targets));
+ const rows=states.map(m=>'<div class="nutrientStatus '+m.kind+'"><div class="nutrientTop"><b>'+names[m.key]+'</b><strong>'+esc((finite(m.v)&&m.estimated?'~':'')+val(m.v))+' <small>g</small></strong></div>'+nutritionMacroBar(m)+'<div class="nutrientBottom"><span>Cel '+m.target.join('–')+' g</span><strong>'+esc(m.label)+'</strong></div></div>').join('');
+ const p=states[0],f=states[1],c=states[2],known=n.meals.filter(m=>finite(m.kcal)&&m.kcal>0);
+ let suggestions=[];
+ if(n.remaining!=null&&n.remaining<0)suggestions.push(['Kalorie','Limit przekroczony o '+(n.estimate?'ok. ':'')+val(-n.remaining)+' kcal. Wróć do planu przy kolejnych posiłkach; nie próbuj nadrabiać tego intensywnym treningiem.']);
+ else if(d===today()&&finite(n.remaining)&&n.remaining>0&&p.kind==='low')suggestions.push(['Więcej białka','Do dolnej granicy planu brakuje '+(n.estimate?'ok. ':'')+val(targets.protein[0]-p.v)+' g białka. Pozostało '+(n.estimate?'ok. ':'')+val(n.remaining)+' kcal. Wybierz chude mięso, rybę, twaróg lub skyr i warzywa; nie musisz uzupełniać wszystkich gramów na siłę.']);
+ else if(p.kind==='low')suggestions.push(['Białko','W zapisanych posiłkach jest mniej białka niż w planie. Następnym razem dodaj porcję produktu białkowego.']);
+ if(f.kind==='over')suggestions.push(['Mniej tłustych dodatków','Tłuszcz przekracza orientacyjny zakres. Ogranicz ilość masła, sosów i tłustych dodatków, wybierając głównie tłuszcze nienasycone.']);
+ else if(f.kind==='low'&&d!==today())suggestions.push(['Tłuszcze','Zapis wskazuje mniej tłuszczu niż w planie. Jeśli dzień jest kompletny, uwzględnij zdrowe źródła, np. orzechy, oliwę lub ryby.']);
+ if(c.kind==='over')suggestions.push(['Węglowodany','Powyżej orientacyjnego rozkładu makro. Sprawdź najpierw bilans kalorii; wybieraj pełnoziarniste produkty, warzywa i owoce.']);
+ const byFat=known.filter(m=>finite(m.fat)).sort((a,b)=>b.fat-a.fat);
+ const byProtein=known.filter(m=>finite(m.protein)&&m.kcal>=200).sort((a,b)=>a.protein/a.kcal-b.protein/b.kcal);
+ if(byFat.length&&byFat[0].fat*9/byFat[0].kcal>.35&&byFat[0].fat>=15){let m=byFat[0];suggestions.push(['Najwięcej tłuszczu w posiłkach',String(m.label||'Posiłek')+' · '+(m.estimated?'~':'')+val(m.fat)+' g tłuszczu. Rozważ lżejsze dodatki lub mniejszą porcję.'])}
+ if(byProtein.length&&byProtein[0].protein*4/byProtein[0].kcal<.15){let m=byProtein[0];suggestions.push(['Mało białka względem kalorii',String(m.label||'Posiłek')+' · '+(m.estimated?'~':'')+val(m.protein)+' g białka przy '+val(m.kcal)+' kcal. Jeżeli to przekąska, rozważ część zamienić na produkt bogatszy w białko.'])}
+ const tips=suggestions.length?suggestions.map(([title,desc])=>'<div class="nutritionTip"><b>'+esc(title)+'</b><p>'+esc(desc)+'</p></div>').join(''):'<small>'+esc(known.length?'Na podstawie dostępnych wartości nie ma wyraźnego odchylenia wymagającego wskazówki.':'Zapisz posiłek, aby zobaczyć wskazówki.')+'</small>';
+ const tracked=Array.from({length:7},(_,i)=>shift(d,-i)).map(x=>mealSummary(x)).filter(x=>finite(x.total.kcal)&&finite(x.total.protein)&&finite(x.total.fat)&&finite(x.total.carbs));
+ const average=tracked.length>=2?'<div class="nutritionAverage"><h4>Ostatnie 7 dni · '+tracked.length+' dni z zapisami</h4>'+row('Średnie spożycie',val(Math.round(mean(tracked.map(x=>x.total.kcal))))+' kcal')+row('Średnie białko',val(Math.round(mean(tracked.map(x=>x.total.protein))))+' g')+row('Średnie tłuszcze',val(Math.round(mean(tracked.map(x=>x.total.fat))))+' g')+row('Średnie węglowodany',val(Math.round(mean(tracked.map(x=>x.total.carbs))))+' g')+'<small>Średnie z zapisów, nie pełna ocena diety.</small></div>':'';
+ return '<div class="nutritionAnalysis">'+rows+'<h4>Co zmienić?</h4>'+tips+average+'<details class="nutritionExplain"><summary>Jak wyliczono cele?</summary><p>Kalorie i białko wynikają z Twojego planu. Tłuszcze (25–35% kalorii) i węglowodany z pozostałej energii to elastyczny rozkład orientacyjny, nie obowiązkowe minima kliniczne. Analiza dotyczy jedynie zgłoszonego jedzenia, a wartości zdjęć i porcji są szacunkami. Bez informacji o składzie nie oceniamy niedoborów witamin, błonnika ani cukru. Wskazówki bazują na <a href="https://www.voedingscentrum.nl/encyclopedie/vetten.aspx" target="_blank" rel="noopener noreferrer">zaleceniach Voedingscentrum</a> i indywidualnym planie.</p></details></div>';
+}
 function nutrition(d=day,compact=false){
  const n=mealSummary(d),t=n.total;
  const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal,true)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
  if(compact)return summary+btn('tab8','Dziennik jedzenia',true,3);
  const meals=n.meals.map(m=>'<div class=mealItem><div class=mealTop><b>'+esc(m.label||'Posiłek')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
- return weeklyEnergy(d)+'<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+'</div>';
+ return weeklyEnergy(d)+'<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+card(12,7,'Analiza posiłków',mealAnalysis(d))+'</div>';
 }
 function readiness(d){
  const g=G(d),parts=[];
