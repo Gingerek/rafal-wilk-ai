@@ -224,6 +224,16 @@ button.on svg.buttonHalo rect{stroke:#FFAE22!important;stroke-opacity:1;forced-c
 button.on .i path:nth-child(2){stroke:#FFAE22!important}button.on .i path:nth-child(3){stroke:#FFE1A0!important}
 button.finger.on{background:#173c56!important;background-image:none!important;border:3px solid #FFAE22!important;color:#ffbd49!important;box-shadow:inset 0 0 12px #19415b!important}
 button.finger.on svg{filter:none}
+
+/* Single clean outline and a mandarin SVG accent. No overlapping frames. */
+button.on,nav button.on,.login button.on:not(.finger),#account button[data-a=tab6]{background:#173c56!important;background-image:none!important;border:1px solid #6c93b0!important;color:#fff!important;box-shadow:none!important;text-shadow:none!important;border-radius:14px;position:relative;padding-bottom:14px}
+nav button.on{border-radius:16px;padding-bottom:9px}
+button.on svg.buttonAccent{position:absolute;display:block;width:25px;height:4px;left:50%;bottom:5px;transform:translateX(-50%);pointer-events:none;forced-color-adjust:none}
+nav button.on svg.buttonAccent{bottom:2px;height:3px;width:20px}
+button.on svg.buttonHalo{display:none!important}
+button.finger.on{border-radius:50%!important;padding-bottom:0}
+.progressSvg{display:block;width:100%;height:12px;margin:12px 0;color-scheme:only dark;forced-color-adjust:none}
+.burnSplitLabels b{color:#fff!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -233,7 +243,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const paths=["M2 13h5l3-9 4 16 3-10 2 3h3", "M20 15a9 9 0 0 1-11-12A9.2 9.2 0 1 0 20 15Z", "M3 11C-1 4 8 0 12 7c4-7 13-3 9 4L12 21Z", "M13 2C14 9 5 10 8 5 0 15 6 22 12 22S24 15 17 8L16 13Z", "M4 6h16v15H4z M8 3v5m8-5v5M4 11h16m-12 5 3 2 5-5", "M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10", "M3 11l9-8 9 8M6 10v11h12V10M10 21v-6h4v6", "M5 20C-2 12 21 15 18 7M5 20h.1M18 10s-4-4-4-6a4 4 0 0 1 8 0c0 2-4 6-4 6", "M4 20v-6m7 6V9m7 11V4", "M5 4h14v17H5zM9 3h6M9 10h6m-6 5h4", "M12 3v18M3 12h18", "M12 3a9 9 0 1 0 .1 0M12 8v5l4 2", "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 12l9-9M17 3h4v4"]
 function icon(n,dark=false){return '<svg class="i" aria-hidden="true" viewBox="-2 -2 28 29" fill="none" stroke-linecap="round" stroke-linejoin="round">'+(dark?['#AA6900','#FFA917','#FFF4D1']:[3,5,8,11].includes(n)?['#AA6900','#FFAA17','#FFF1CA']:['#315f82','#9ce9f2','#e1fbff']).map((c,j)=>'<path d="'+paths[n]+'" stroke="'+c+'" transform="translate(0 '+[1.6,0,-.8][j]+')" stroke-width="'+[3.3,3.3,1.3][j]+'"/>').join('')+'</svg>'}
 $('#logo').innerHTML=icon(0)+'FORMA 2027'
-const btn=(a,t,on=false,i=null)=>'<button type=button data-a="'+esc(a)+'" class="'+(on?'on':'')+'">'+(on?'<svg class=buttonHalo viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="38" rx="8" fill="none" stroke="#FFAE22" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>':'')+(i===null?'':icon(i,on))+t+'</button>'
+const btn=(a,t,on=false,i=null)=>'<button type=button data-a="'+esc(a)+'" class="'+(on?'on':'')+'">'+(on?'<svg class=buttonAccent viewBox="0 0 32 4" aria-hidden="true"><path d="M2 2H30" stroke="#FFAE22" stroke-width="3" stroke-linecap="round"/></svg>':'')+(i===null?'':icon(i,on))+t+'</button>'
 const date=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),today=()=>date(new Date()),shift=(s,n)=>date(new Date(Date.parse(s)+n*86400000)),dow=s=>new Date(s).getUTCDay()
 const titles=['Dzisiaj','Aktualny trening','Plan','Trasy','Postępy','Raport','Garmin','Więcej','Odżywianie'],icons=[6,5,4,7,8,9,0,10,3]
 let session,db={},rev={},day=today(),tab=0,selected='',exercise='',mode='Wszystkie',range=90,map,refreshing,reading=false
@@ -341,7 +351,7 @@ setInterval(async()=>{if(!session||refreshingDevice||session.expires_at>Date.now
  refreshingDevice=true
  try{session=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(deviceKey)await vaultSave()}catch(e){error(e)}finally{refreshingDevice=false}},60000)
 const by=p=>Object.keys(db).filter(k=>k.startsWith(p+':')).sort(),val=x=>x==null?'—':Number(x).toLocaleString('pl-PL',{maximumFractionDigits:2}),dur=s=>s==null?'—':[Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':'),sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>a.length?sum(a)/a.length:null
-const card=(w,i,t,b,warm=false)=>'<article style="grid-column:span '+w+'" class="'+(warm?'warm':'')+'"><h3>'+icon(i)+esc(t)+'</h3>'+b+'</article>',row=(a,b)=>'<div class=row><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>',bar=(n,d)=>'<div class=bar><div style="width:'+Math.max(0,Math.min(100,n*100/d||0))+'%"></div></div>'
+const card=(w,i,t,b,warm=false)=>'<article style="grid-column:span '+w+'" class="'+(warm?'warm':'')+'"><h3>'+icon(i)+esc(t)+'</h3>'+b+'</article>',row=(a,b)=>'<div class=row><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>',bar=(n,d,warn=false)=>{const pct=Math.max(0,Math.min(1,d>0?n/d:0)),color=warn&&n>d?'#FF6676':'#FFAC17';return '<svg class=progressSvg viewBox="0 0 300 12" preserveAspectRatio="none" role=img aria-label="'+Math.round(pct*100)+' procent"><rect x="0" y="0" width="300" height="12" rx="6" fill="#74A6C8" fill-opacity=".29"/>'+(pct>0?'<rect x="0" y="0" width="'+(pct*300)+'" height="12" rx="'+Math.min(6,pct*150)+'" fill="'+color+'"/>':'')+'</svg>'}
 function field(id,path,label,v,type='number'){return '<label>'+esc(label)+'<input data-id="'+id+'" data-path="'+path+'" type="'+type+'" '+(type==='number'?'step="any" min=0 inputmode=decimal':'')+' value="'+esc(v)+'"></label>'}
 const T=()=> 't:'+day,D=()=> 'd:'+day,G=d=>db['g:'+d]||{},weight=d=>db['d:'+d]?.weight??G(d).weight
 function plan(d){
@@ -457,7 +467,7 @@ function calorieWarning(d){
 function tile(label,value,unit='',hint='',cls=''){return '<div class="tile '+cls+'"><span>'+esc(label)+'</span><strong>'+esc(value)+(unit?' <small>'+esc(unit)+'</small>':'')+'</strong><small>'+esc(hint)+'</small></div>'}
 function nutrition(d=day,compact=false){
  const n=mealSummary(d),t=n.total;
- const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
+ const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal,true)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
  if(compact)return summary+btn('tab8','Dziennik jedzenia',true,3);
  const meals=n.meals.map(m=>'<div class=mealItem><div class=mealTop><b>'+esc(m.label||'Posiłek')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
  return weeklyEnergy(d)+'<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+'</div>';
@@ -563,7 +573,7 @@ function weeklyEnergy(d){
 function dailyCalories(d){
  const g=G(d),total=finite(g.total)&&g.total>0?g.total:null,active=finite(g.active)&&g.active>=0?g.active:null,rest=total!=null&&active!=null&&active<=total?total-active:null;
  let graph='';
- if(rest!=null){const width=active/total*300;graph='<svg class=calSplit viewBox="0 0 300 20" aria-hidden="true"><defs><clipPath id="dailyBurnClip"><rect x="0" y="0" width="300" height="20" rx="10"/></clipPath></defs><g clip-path="url(#dailyBurnClip)"><rect width="300" height="20" fill="#72CEE9"/>'+(width>0?'<rect width="'+width+'" height="20" fill="#FFAF20"/>':'')+(width>0&&width<300?'<path d="M'+width+' 0V20" stroke="#E8FAFF" stroke-width="2"/>':'')+'</g></svg><div class=burnSplitLabels><div><b style="color:#FFD17D">'+val(active)+'</b><small>Aktywne</small></div><div><b style="color:#D8F7FF">'+val(rest)+'</b><small>Spoczynkowe</small></div></div>'}
+ if(rest!=null){const width=active/total*300;graph='<svg class=calSplit viewBox="0 0 300 20" aria-hidden="true"><defs><clipPath id="dailyBurnClip"><rect x="0" y="0" width="300" height="20" rx="10"/></clipPath></defs><g clip-path="url(#dailyBurnClip)"><rect width="300" height="20" fill="#72CEE9"/>'+(width>0?'<rect width="'+width+'" height="20" fill="#FFAF20"/>':'')+(width>0&&width<300?'<path d="M'+width+' 0V20" stroke="#E8FAFF" stroke-width="2"/>':'')+'</g></svg><div class=burnSplitLabels><div><b style="color:#FFFFFF">'+val(active)+'</b><small>Aktywne</small></div><div><b style="color:#D8F7FF">'+val(rest)+'</b><small>Spoczynkowe</small></div></div>'}
  else if(active!=null)graph=row('Aktywne',val(active)+' kcal');
  return '<div class=dailyBurn role="img" aria-label="Spalono ogółem '+val(total)+' kcal, aktywne '+val(active)+', spoczynkowe '+val(rest)+'"><strong>'+val(total)+' <small>kcal</small></strong>'+graph+'</div>';
 }
