@@ -329,6 +329,16 @@ body main #atlas .view button{padding:7px 10px!important;flex:1}
 body main #atlas .modes button[aria-pressed="true"],body main #atlas .view button[aria-pressed="true"]{color:#fff!important;background:#105a79!important}
 body main #atlas details.credits{font-size:11px!important;color:#adc3da!important;background:none!important;box-shadow:none!important;border:0!important;padding:5px!important}
 .credits summary,.credits a{color:#bcdeff!important;font-size:12px!important}
+
+.stage .regions{display:none}.stage.ready.zoomed .regions{display:flex;justify-content:center;gap:12px;padding:0 6px 10px}
+body main #atlas .view button:first-child{flex:1.75}body main #atlas .view button:last-child{flex:.48;font-size:20px!important}
+body main #atlas .view button{padding:7px 4px!important;white-space:nowrap;min-height:42px}
+body main #atlas .tags button{display:inline-flex!important;align-items:center;gap:8px;padding:4px 5px 4px 10px!important}
+body main #atlas .tags strong{display:grid;place-items:center;min-width:28px;height:28px;border:2px solid var(--role);border-radius:50%;font-size:13px;color:#fff}
+body main #atlas .tags button[aria-pressed=true]{border-color:#57e7ff!important;color:#fff!important}
+#picked:not(:empty){border:1px solid #2e6582;border-radius:14px;padding:10px;background:#0d2439}
+#picked h3{margin:0 0 5px;font-size:14px}#picked .row{font-size:13px}
+.stage canvas{background:radial-gradient(ellipse at 50% 30%,#18304b44,transparent 71%),linear-gradient(90deg,transparent 49.8%,#44608044 50%,transparent 50.2%)}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -948,9 +958,12 @@ function home(){
 let atlasWeek=false,atlasHandle,atlasObserver
 function muscleMap(d){
  const a=lastTrainedMuscles(d),groups=[...a.primary,...a.secondary]
- return '<div id="atlas"><div class="modes"><button data-period="0" aria-pressed="'+!atlasWeek+'">Ostatni trening</button><button data-period="1" aria-pressed="'+atlasWeek+'">7 dni</button></div><div class="micro">'+(atlasWeek?stamp(shift(d,-6))+' / '+stamp(d):a.latest?stamp(a.latest):'Brak serii')+'<span>Obróć · dotknij mięśnia</span></div><div class="stage"><div class="loading3">Wczytuję model 3D…</div><canvas aria-label="Obracana mapa mięśni"></canvas><div class="fallback"><small>Widok 2D</small>'+flatMap(d)+'</div><div class="view"><button data-view="both" aria-pressed="true">Oba</button><button data-view="0">Przód</button><button data-view="3.14159">Tył</button><button data-view="zoom" aria-label="Zmień powiększenie">+ / −</button></div></div><div class="keys"><span>● Główne</span><span>● Pomocnicze</span><span>● Pozostałe</span></div><div id="picked" aria-live="polite"></div><div class="tags">'+groups.map(g=>'<button data-group="'+esc(g)+'">'+esc(g)+' · '+a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g)).length+'</button>').join('')+'</div><details class="credits"><summary>Źródło modelu 3D</summary>Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. FORMA wykorzystuje model męski z uproszczoną geometrią, dopasowaniem portretu i kolorami według ćwiczeń.</details></div>'
+ return '<div id="atlas"><div class="modes"><button data-period="0" aria-pressed="'+!atlasWeek+'">Ostatni trening</button><button data-period="1" aria-pressed="'+atlasWeek+'">7 dni</button></div><div class="micro">'+(atlasWeek?stamp(shift(d,-6))+' / '+stamp(d):a.latest?stamp(a.latest):'Brak serii')+'<span>Dotknij partii mięśni</span></div><div class="stage"><div class="loading3">Wczytuję model 3D…</div><canvas aria-label="Obracana mapa mięśni"></canvas><div class="fallback"><small>Widok 2D</small>'+flatMap(d)+'</div><div class="view"><button data-view="both" aria-pressed="true">Przód + tył</button><button data-view="0">Przód</button><button data-view="3.14159">Tył</button><button data-view="zoom" aria-label="Zmień powiększenie">+</button></div><div class="regions"><button data-view="torso">Korpus</button><button data-view="legs">Nogi</button></div></div><div class="keys"><span>● Główne</span><span>● Pomocnicze</span><span>● Pozostałe</span></div><div id="picked" aria-live="polite"></div><div class="tags">'+groups.map(g=>'<button data-group="'+esc(g)+'">'+esc(g)+' <strong style="--role:'+(a.primary.includes(g)?'#ff655d':'#ffd149')+'">'+a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g)).length+'</strong>'+'</button>').join('')+'</div><details class="credits"><summary>Źródło modelu 3D</summary>Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. FORMA wykorzystuje model męski z uproszczoną geometrią, dopasowaniem portretu i kolorami według ćwiczeń.</details></div>'
 }
 function inspectGroup(g){
+ const active=atlasHandle?atlasHandle.focus(g):g
+ for(const el of main.querySelectorAll('[data-group]'))el.setAttribute('aria-pressed',String(el.dataset.group===active))
+ if(!active){$('#picked').innerHTML='';return}
  const a=lastTrainedMuscles(day),rows=a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g))
  $('#picked').innerHTML='<h3>'+esc(g)+' · '+(a.primary.includes(g)?'główne':a.secondary.includes(g)?'pomocnicze':'bez serii')+'</h3>'+[...new Set(rows.map(s=>s.name))].map(n=>{const sets=rows.filter(s=>s.name===n);return row(n+' × '+sets.length,[...new Set(sets.map(s=>s.reps?(s.assist?'asysta ':'')+(finite(s.kg)?val(s.kg)+' kg × ':'')+s.reps:s.sec+' s'))].join(' / '))}).join('')
 }
@@ -959,7 +972,7 @@ function attachAtlas(){
  const canvas=$('#atlas canvas');if(!canvas)return
  atlasObserver=new IntersectionObserver(async entries=>{
  if(!entries[0].isIntersecting)return;atlasObserver.disconnect()
- try{const mod=await import('./anatomy-v2.js');if(!canvas.isConnected)return
+ try{const mod=await import('./anatomy-v3.js');if(!canvas.isConnected)return
  const next=await mod.mount(canvas,lastTrainedMuscles(day),profileAvatar,inspectGroup);if(!canvas.isConnected){next?.close();return}atlasHandle=next;canvas.parentNode.classList.add('ready')
  }catch{canvas.parentNode.classList.add('flat')}
  },{rootMargin:'200px'});atlasObserver.observe(canvas)
@@ -970,7 +983,7 @@ main.addEventListener('click',e=>{
  if(b.dataset.days){range=+b.dataset.days;render();return}
  if(b.dataset.period!=null){atlasWeek=!!+b.dataset.period;$('#atlas').outerHTML=muscleMap(day);attachAtlas()}
  if(b.dataset.group)inspectGroup(b.dataset.group)
- if(b.dataset.view){atlasHandle?.move(b.dataset.view);if(b.dataset.view!=='zoom')for(let t of main.querySelectorAll('[data-view]'))t.setAttribute('aria-pressed',String(t===b))}
+ if(b.dataset.view){atlasHandle?.move(b.dataset.view);if(['0','3.14159','both'].includes(b.dataset.view))for(let t of main.querySelectorAll('.view [data-view]'))t.setAttribute('aria-pressed',String(t===b))}
 })
 function trend(series,start,end){
  const data=series.map(([name,color,points])=>[name,color,points.filter(([d,v])=>d>=start&&d<=end&&finite(v))]).filter(a=>a[2].length)
