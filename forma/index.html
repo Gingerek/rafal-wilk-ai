@@ -180,6 +180,11 @@ article .energyInfo{padding:0!important;margin:8px 0 0!important;background:none
 .sportDial .dialValue{font-size:44px;font-weight:750;letter-spacing:-.7px}.sportDial .dialUnit{font-size:13px;font-weight:500;fill:#d7e9f4!important}
 .heroGlass .sportDialLabel{font-size:12px}.heroGlass .sportDial .dialValue{font-size:46px}
 @media(max-width:760px),(pointer:coarse) and (max-width:1000px){.pair{gap:10px}.sportDial{width:calc(50% - 5px)}.sportDialLabel{font-size:14px}.sportDial .dialValue{font-size:43px}}
+
+.weeklyGauge{text-align:center;padding:15px 20px 10px!important;max-width:none;display:grid;justify-items:center;gap:3px}
+.weeklyGauge h3{margin:0;text-align:center;justify-content:center;letter-spacing:.25px}
+.weeklyGauge .svgDial{width:182px;max-width:100%;height:auto}.weeklyGauge .weeklyValue{font-weight:780;letter-spacing:-.7px;fill:#fff}
+@media(min-width:761px){.weeklyGauge .svgDial{width:194px}}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -506,9 +511,14 @@ function energyWeek(d){
 }
 function weeklyEnergy(d){
  const w=energyWeek(d);if(!w)return '';
- const remaining=w.actualBurn==null?null:Math.max(0,w.plannedBurn-w.actualBurn);
- const coverage=w.burn.length+'/'+w.days.length+' dni · Garmin';
- return '<article class="weeklyEnergy"><h3>'+icon(3)+' Bilans tygodnia · '+stamp(w.start)+' – '+stamp(w.sunday)+'</h3><div class=metrics>'+tile('Spalanie ogółem · plan',val(w.plannedBurn),'kcal','Orientacyjnie '+val(w.dailyReference)+' dziennie')+tile('Spalone ogółem',val(w.actualBurn),'kcal',coverage)+tile('Do planu tygodnia',val(remaining),'kcal','Nie tylko trening; całkowity wydatek')+tile('Zjedzone · zapis',val(w.actualFood),'kcal',w.food.length+'/'+w.days.length+' dni · cel '+val(w.plannedFood))+'</div>'+(w.actualBurn!=null?bar(w.actualBurn,w.plannedBurn):'')+'<div class=metrics>'+tile('Bilans zgłoszonych dni',w.matched==null?'—':(w.matched>=0?'−':'+')+val(Math.abs(w.matched)),'kcal',w.paired.length+' dni z obiema wartościami')+tile('Aktywne kcal',val(w.activeBurn),'kcal','Wliczone w spalanie ogółem')+'</div><p class=panelNote>Dzień bieżący i zgłoszone posiłki mogą być niepełne. Garmin szacuje wydatek. Nie nadrabiaj brakujących kalorii na siłę.</p><details class=energyInfo><summary>Jak wyliczony jest plan? ⓘ</summary><p>Pełny tydzień: '+val(w.weeklyReference)+' kcal całkowitego spalania przy spożyciu '+val(db.cfg.kcal)+' kcal/dzień i umiarkowanym szacowanym deficycie 550 kcal/dzień.'+(w.janScenario!=null?' Cel stycznia (−'+val(db.cfg.loss)+' kg) w prostym modelu odpowiada około '+val(w.janScenario)+' kcal spalania na 7 dni; tempo jest ambitne i nie stanowi zalecenia zwiększania treningu.':'')+' Tempo zależy od rzeczywistych zmian masy i nie jest gwarantowane. <a href="https://www.hartstichting.nl/gezond-leven/bewegen/gezond-afvallen-zo-doe-je-dat" target="_blank" rel="noopener">Hartstichting</a> · <a href="https://www.niddk.nih.gov/health-information/professionals/diabetes-discoveries-practice/nih-body-weight-planner" target="_blank" rel="noopener">NIDDK</a>.</p></details></article>';
+ const remaining=w.actualBurn==null?null:Math.max(0,Math.round(w.plannedBurn-w.actualBurn)),progress=w.actualBurn==null?0:Math.min(1,Math.max(0,w.actualBurn/w.plannedBurn)),count=5,start=137,span=266,gap=5;
+ let segments='';
+ for(let i=0;i<count;i++){
+  const a=start+i*span/count+gap/2,z=start+(i+1)*span/count-gap/2,f=Math.min(1,Math.max(0,progress*count-i));
+  segments+='<path d="'+gaugeArc(a,z)+'" stroke="#D3E5F0" stroke-opacity=".27" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
+  if(f>0)segments+='<path d="'+gaugeArc(a,a+(z-a)*f)+'" stroke="'+(remaining===0?'#A5F3CD':'#8FE9F3')+'" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
+ }
+ return '<article class="weeklyEnergy weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><h3>Do celu tygodnia</h3><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></article>';
 }
 
 function home(){
