@@ -234,6 +234,13 @@ button.on svg.buttonHalo{display:none!important}
 button.finger.on{border-radius:50%!important;padding-bottom:0}
 .progressSvg{display:block;width:100%;height:12px;margin:12px 0;color-scheme:only dark;forced-color-adjust:none}
 .burnSplitLabels b{color:#fff!important}
+
+.muscleMap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;max-width:460px;margin:12px auto 16px}
+.muscleFigure{margin:0;min-width:0;text-align:center}
+.muscleMap .muscleFigure svg{display:block;width:100%;height:auto;max-width:205px;margin:0 auto;overflow:visible;color-scheme:only dark;forced-color-adjust:none}
+.muscleFigure figcaption{font-size:13px;font-weight:650;color:#dceeff;margin-top:8px}
+.muscleLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:0 0 12px;font-size:12px;color:#e5f3ff}
+.muscleLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.muscleLegend svg{width:13px;height:13px;color-scheme:only dark;forced-color-adjust:none}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -521,10 +528,53 @@ function autoRest(){
 }
 let lastAutoRest='',restLabel='';
 function muscleMap(d){
- const p=plan(d),c=p.title[0],muscles={A:['klatka','biceps','brzuch'],B:['plecy','biceps'],C:['uda','łydki','pośladki'],D:['barki','triceps','klatka','brzuch']}[c]||[];
- const front='<svg viewBox="0 0 100 200" role="img" aria-label="Przód sylwetki"><defs><linearGradient id="bodyShade" x2="1" y2="1"><stop stop-color="#b0dce8" stop-opacity=".85"/><stop offset="1" stop-color="#355a81" stop-opacity=".5"/></linearGradient></defs><ellipse cx="50" cy="18" rx="12" ry="15" class=body/><path class=body style="fill:url(#bodyShade)" d="M37 33 Q50 39 63 33 L77 43 90 91 82 96 65 58 64 105 74 144 69 190 58 190 50 129 42 190 31 190 26 144 36 105 35 58 18 96 10 92 23 43Z"/>'+ (muscles.includes('klatka')?'<path class=muscle d="M34 42Q41 38 49 44V58Q39 65 33 55ZM66 42Q59 38 51 44V58Q61 65 67 55Z"/>':'')+(muscles.includes('barki')?'<ellipse class=muscle cx="27" cy="47" rx="8" ry="13"/><ellipse class=muscle cx="73" cy="47" rx="8" ry="13"/>':'')+(muscles.includes('biceps')?'<path class=muscle d="M25 57L31 59 23 78 17 76ZM75 57L69 59 77 78 83 76Z"/>':'')+(muscles.includes('brzuch')?'<rect class=muscle x="42" y="61" width="16" height="32" rx="6"/>':'')+(muscles.includes('uda')?'<path class=muscle d="M37 106L48 109 40 148 28 145ZM63 106L52 109 60 148 72 145Z"/>':'')+(muscles.includes('łydki')?'<path class=muscle d="M33 153L42 153 38 181 32 181ZM67 153L58 153 62 181 68 181Z"/>':'')+'</svg>';
- const back='<svg viewBox="0 0 100 200" role="img" aria-label="Tył sylwetki"><ellipse class=body cx="50" cy="18" rx="12" ry="15"/><path class=body d="M37 33 Q50 36 63 33 L77 43 90 91 82 96 65 58 64 105 74 144 69 190 58 190 50 129 42 190 31 190 26 144 36 105 35 58 18 96 10 92 23 43Z"/>'+(muscles.includes('plecy')?'<path class=muscle d="M36 40L49 48 48 91 35 68ZM64 40L51 48 52 91 65 68Z"/>':'')+(muscles.includes('triceps')?'<path class=muscle d="M23 56L30 58 24 78 17 75ZM77 56L70 58 76 78 83 75Z"/>':'')+(muscles.includes('barki')?'<ellipse class=muscle cx="27" cy="47" rx="8" ry="13"/><ellipse class=muscle cx="73" cy="47" rx="8" ry="13"/>':'')+(muscles.includes('pośladki')?'<ellipse class=muscle cx="41" cy="106" rx="10" ry="13"/><ellipse class=muscle cx="59" cy="106" rx="10" ry="13"/>':'')+'</svg>';
- return '<div class=muscleMap>'+front+back+'</div><p>'+esc(muscles.length?muscles.join(' · '):'Bez treningu siłowego w planie')+'</p><small>Ilustracja partii z planu, nie pomiar aktywacji mięśni.</small>';
+ const p=plan(d),c=p.rest?'S':p.title[0];
+ const groups={
+ A:[['klatka','biceps','brzuch'],['barki','triceps','przedramiona']],
+ B:[['plecy','biceps'],['barki','przedramiona','pośladki','tył ud','brzuch']],
+ C:[['uda','tył ud','łydki','pośladki'],['brzuch','plecy']],
+ D:[['barki','triceps','klatka','brzuch'],['przedramiona','plecy']]
+ };
+ const [primary,secondary]=groups[c]||[[],[]];
+ function draw(back){
+ const id=back?'mmB':'mmF', color=g=>primary.includes(g)?'main':secondary.includes(g)?'assist':'idle';
+ const shape='M80 5 C68 5 63 13 63 25 L64 35 Q59 33 60 41 L65 49 Q69 54 68 60 L65 64 Q54 67 43 70 C29 73 25 86 23 99 L15 130 Q12 141 11 151 L4 168 Q1 174 5 178 L9 187 Q13 191 17 185 L22 175 Q28 172 28 165 L34 145 Q41 134 43 120 L48 104 Q49 121 54 134 L53 153 Q47 169 44 185 Q40 204 45 226 L47 247 Q43 267 47 282 L52 320 L49 333 Q41 339 46 343 L65 343 Q71 343 69 336 L67 320 L69 284 Q76 265 71 249 L75 224 Q79 207 80 192 Q81 207 85 224 L89 249 Q84 265 91 284 L93 320 L91 336 Q89 343 95 343 L114 343 Q119 339 111 333 L108 320 L113 282 Q117 267 113 247 L115 226 Q120 204 116 185 Q113 169 107 153 L106 134 Q111 121 112 104 L117 120 Q119 134 126 145 L132 165 Q132 172 138 175 L143 185 Q147 191 151 187 L155 178 Q159 174 156 168 L149 151 Q148 141 145 130 L137 99 C135 86 131 73 117 70 Q106 67 95 64 L92 60 Q91 54 95 49 L100 41 Q101 33 96 35 L97 25 C97 13 92 5 80 5Z';
+ const grad=(name,a,b,c)=>'<linearGradient id="'+id+name+'" x1="0" y1="0" x2="1" y2=".75"><stop offset="0" stop-color="'+a+'"/><stop offset=".45" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
+ const defs='<defs>'+grad('base','#7895a9','#405c73','#20364e')+grad('idle','#9ab0be','#536e84','#2c435a')+grad('main','#ffe09b','#FFAB22','#bc6314')+grad('assist','#c5f8ff','#65d7df','#258497')+'</defs>';
+ const path=(g,s)=>'<path d="'+s+'" fill="url(#'+id+color(g)+')" stroke="#162b40" stroke-width="1.15" stroke-linejoin="round"><title>'+g+'</title></path>';
+ const pair=(g,s)=>path(g,s)+'<g transform="translate(160 0) scale(-1 1)">'+path(g,s)+'</g>';
+ const line=(s,opacity='.35')=>'<path d="'+s+'" fill="none" stroke="#d7ecf6" stroke-opacity="'+opacity+'" stroke-width=".8" stroke-linecap="round"/>';
+ const lines=s=>line(s)+'<g transform="translate(160 0) scale(-1 1)">'+line(s)+'</g>';
+ let body='';
+ if(back){
+ body+=pair('plecy','M67 64 L78 54 L78 108 Q70 105 63 88 L48 77 Q56 70 67 64Z');
+ body+=pair('plecy','M52 87 Q67 93 76 112 Q76 123 67 144 L60 137 Q54 120 52 105Z');
+ body+=pair('plecy','M77 115 Q77 144 77 161 L63 151 Q67 136 77 115Z');
+ body+=pair('barki','M47 73 Q31 75 29 89 Q28 96 34 104 Q43 100 52 87 Q53 79 47 73Z');
+ body+=pair('triceps','M35 105 Q42 101 47 94 Q44 114 38 131 Q32 139 28 134 Q25 125 35 105Z');
+ body+=pair('pośladki','M56 157 Q66 153 77 164 L78 190 Q68 201 55 193 Q49 186 51 174Z');
+ body+=pair('tył ud','M53 196 Q63 201 75 193 Q74 218 67 241 Q64 248 60 240 Q49 223 53 196Z');
+ body+=pair('tył ud','M48 193 Q51 201 52 219 L56 243 Q48 239 47 228 Q42 209 48 193Z');
+ }else{
+ body+=pair('barki','M49 73 C37 69 29 79 28 90 Q27 100 33 103 Q38 94 49 90 Q54 81 49 73Z');
+ body+=pair('klatka','M52 76 Q64 70 77 78 L77 96 Q71 108 57 103 Q48 99 46 90 Q48 82 52 76Z');
+ body+=pair('biceps','M35 101 Q39 94 45 94 Q46 107 39 124 Q35 135 29 133 Q25 127 30 115Z');
+ body+=pair('brzuch','M56 105 Q63 108 77 102 L77 118 Q69 124 59 119Z');
+ body+=pair('brzuch','M59 122 Q69 126 77 121 L77 137 Q69 141 61 135Z');
+ body+=pair('brzuch','M61 139 Q70 144 77 140 L77 164 Q70 165 65 153Z');
+ body+=pair('brzuch','M52 103 L56 120 L61 142 L64 153 Q56 145 53 134Z');
+ body+=pair('uda','M54 174 Q62 174 70 187 Q68 204 64 222 Q60 240 54 243 Q46 223 48 202Z');
+ body+=pair('uda','M72 186 L77 191 Q75 221 68 241 Q65 245 62 237 Q67 217 72 186Z');
+ body+=pair('uda','M49 185 Q44 204 48 224 L51 231 Q47 209 56 184Z');
+ }
+ body+=pair('przedramiona','M27 137 Q34 137 37 131 Q35 146 28 157 L22 169 Q17 171 17 165 Q19 149 27 137Z');
+ body+=pair('łydki',back?'M54 252 Q64 244 68 256 Q72 270 65 285 L59 308 Q54 303 51 286 Q46 270 54 252Z':'M52 251 Q62 244 65 258 Q65 277 59 304 L56 313 Q50 290 49 270 Q48 259 52 251Z');
+ body+=pair('łydki',back?'M66 254 Q71 264 67 280 L62 294 Q61 282 66 254Z':'M66 255 Q72 264 67 280 L61 299 Q60 288 66 255Z');
+ const details=back?line('M80 59 L80 158 M80 163 L80 187')+lines('M63 73 Q70 80 75 98 M59 101 Q67 114 70 129 M56 171 Q69 166 75 176 M57 207 Q63 219 62 233'):line('M80 58 L80 73 M80 105 L80 163', '.55')+lines('M67 64 L75 74 M52 83 Q63 81 72 88 M34 109 Q31 119 32 126 M55 190 Q57 204 57 225 M66 25 Q70 20 75 24 M66 34 L69 36 M71 44 Q76 47 79 45 M77 27 L76 34');
+ return '<figure class="muscleFigure"><svg viewBox="0 0 160 350" role="img" aria-label="'+(back?'Tył':'Przód')+' sylwetki" xmlns="http://www.w3.org/2000/svg">'+defs+'<path d="'+shape+'" fill="url(#'+id+'base)" stroke="#b1c8d8" stroke-width="1.2"/>'+body+details+lines('M19 173 L15 181 M50 331 Q58 334 65 331 M54 241 Q59 246 65 242')+'</svg><figcaption>'+(back?'Tył':'Przód')+'</figcaption></figure>';
+ }
+ const legend=(fill,label)=>'<span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="'+fill+'"/></svg>'+label+'</span>';
+ return '<div class="muscleMap">'+draw(false)+draw(true)+'</div><div class="muscleLegend">'+legend('#FFAB22','Główne')+legend('#65d7df','Pomocnicze')+legend('#75899b','Pozostałe')+'</div><small>'+esc(primary.length?'Plan: '+primary.join(' · '):'Bez treningu siłowego w planie')+'</small>';
 }
 function goalCard(d){
  const target='2027-07-01',base='2027-01-01',days=Math.max(0,isoDays(d,target)),all=[...new Set([...by('d'),...by('g')].map(k=>k.slice(2)))].filter(x=>x<=d).sort();
