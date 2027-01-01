@@ -364,7 +364,7 @@ async function load(){
  if(!rows.some(x=>x.id==='cfg'))throw Error('Brak dostępu do prywatnego planu.')
  if(dirty.size||busy)return
  for(let r of rows){db[r.id]=r.body;rev[r.id]=r.rev}
- if(!profileAvatarLoaded&&session){try{let photo=(await call(rest+'?select=body&id=eq.p%3Aavatar-forma&limit=1'))[0]?.body?.jpeg;
+ if(!profileAvatarLoaded&&session){try{let photo=(await call(rest+'?select=body&id=eq.p%3Abody-2027-01-01-full&limit=1'))[0]?.body?.jpeg;
  if(typeof photo==='string'&&photo.length<350000&&/^[A-Za-z0-9+/]+={0,2}$/.test(photo))profileAvatar='data:image/jpeg;base64,'+photo;
  profileAvatarLoaded=true;
  }catch{}}
@@ -619,7 +619,7 @@ function muscleMap(d){
  body+=pair('łydki',back?'M54 252 Q64 244 68 256 Q72 270 65 285 L59 308 Q54 303 51 286 Q46 270 54 252Z':'M52 251 Q62 244 65 258 Q65 277 59 304 L56 313 Q50 290 49 270 Q48 259 52 251Z');
  body+=pair('łydki',back?'M66 254 Q71 264 67 280 L62 294 Q61 282 66 254Z':'M66 255 Q72 264 67 280 L61 299 Q60 288 66 255Z');
  const details=back?line('M80 59 L80 158 M80 163 L80 187')+lines('M63 73 Q70 80 75 98 M59 101 Q67 114 70 129 M56 171 Q69 166 75 176 M57 207 Q63 219 62 233'):line('M80 58 L80 73 M80 105 L80 163', '.55')+lines('M67 64 L75 74 M52 83 Q63 81 72 88 M34 109 Q31 119 32 126 M55 190 Q57 204 57 225 M66 25 Q70 20 75 24 M66 34 L69 36 M71 44 Q76 47 79 45 M77 27 L76 34');
- const portrait=!back&&profileAvatar?'<defs><clipPath id="mmPortrait"><path d="M58 25 Q55 20 60 13 Q64 7 72 6 Q81 3 88 9 L94 13 Q102 15 102 21 Q102 24 96 24 L96 34 Q94 44 88 48 Q82 53 75 50 Q67 48 63 42 L61 38 Q57 39 57 32 Z"/></clipPath></defs><image x="55" y="-2" width="58" height="125.7" preserveAspectRatio="none" href="'+profileAvatar+'" clip-path="url(#mmPortrait)"/>':'';
+ const portrait=!back&&profileAvatar?'<defs><clipPath id="mmPortrait"><path d="M80 5 C69 5 64 12 64 23 L64 32 Q60 31 62 39 Q65 44 66 44 Q69 52 75 55 Q80 57 86 55 Q94 53 96 44 Q99 40 99 34 L97 27 C97 13 92 5 80 5Z"/></clipPath></defs><image x="-103" y="-309" width="356" height="771.6" preserveAspectRatio="none" href="'+profileAvatar+'" clip-path="url(#mmPortrait)"/>':'';
  return '<figure class="muscleFigure"><svg viewBox="0 0 160 350" role="img" aria-label="'+(back?'Tył':'Przód')+' sylwetki" xmlns="http://www.w3.org/2000/svg">'+defs+'<path d="'+shape+'" fill="url(#'+id+'base)" stroke="#b1c8d8" stroke-width="1.2"/>'+body+details+portrait+lines('M19 173 L15 181 M50 331 Q58 334 65 331 M54 241 Q59 246 65 242')+'</svg><figcaption>'+(back?'Tył':'Przód')+'</figcaption></figure>';
  }
  const legend=(fill,label)=>'<span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="'+fill+'"/></svg>'+label+'</span>';
