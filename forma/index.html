@@ -349,8 +349,9 @@ body main .stage.single.ready .view{position:absolute;top:6px;right:6px;padding:
 .stage.single canvas{touch-action:pan-y pinch-zoom}
 body main .gauges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 0;margin:6px auto 10px;max-width:530px}
 body main .gauges .sportDial{width:100%;grid-column:span 2;justify-self:center;align-self:start;margin:0;padding:0}
-body main .gauges .sportDial:nth-child(-n+2){grid-column:span 3;max-width:172px}
-body main .gauges .sportDialLabel{font-size:clamp(12px,3.55vw,15px)!important}
+body main .gauges .sportDial:nth-child(-n+3){grid-column:span 2;max-width:172px}
+body main .gauges .sportDialLabel{font-size:clamp(11px,3vw,14px)!important;white-space:normal;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px}
+body main .gauges .foodGauge .sportDialLabel{color:#b4edff!important}body main .gauges .foodGaugeOver .sportDialLabel{color:#ffb6ba!important}body main .gauges .foodGaugeOver .weeklyValue{fill:#ffb6ba!important}
 body main .gauges .weeklyGauge{display:block;padding:0!important}
 body main .gauges .weeklyGauge .sportDialLabel{color:#ffd39e!important}
 body main .gauges .weeklyGauge svg{width:100%}
@@ -896,6 +897,19 @@ function weeklyEnergy(d,compact=false){
  return '<div class="sportDial weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><div class=sportDialLabel>Do celu tygodnia</div><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></div>';
 }
 
+function foodGauge(d){
+ const n=mealSummary(d),limit=db.cfg.kcal,total=finite(n.total.kcal)&&n.total.kcal>=0?n.total.kcal:null,valid=finite(limit)&&limit>0,over=valid&&total!=null&&total>limit,approx=n.estimate||n.partial,progress=valid&&total!=null?Math.min(1,total/limit):0,prefix=total!=null&&approx?'~':'';
+ const color=over?'#ff697a':valid&&total>=limit&&total!=null?'#a5f3cd':'#72cee9';
+ let segments='';
+ for(let i=0;i<5;i++){
+  const a=137+i*266/5+2.5,z=137+(i+1)*266/5-2.5,f=Math.min(1,Math.max(0,progress*5-i));
+  segments+='<path d="'+gaugeArc(a,z)+'" stroke="#D3E5F0" stroke-opacity=".27" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
+  if(f>0)segments+='<path d="'+gaugeArc(a,a+(z-a)*f)+'" stroke="'+color+'" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
+ }
+ const value=prefix+val(total),caption=valid?'cel '+val(limit)+' kcal':'kcal',label='Spożyte kalorie';
+ return '<div class="sportDial foodGauge'+(over?' foodGaugeOver':'')+'" role="img" aria-label="'+esc(label+' · '+stamp(d)+': '+value+' kcal; '+caption)+'"><div class="sportDialLabel">'+label+'</div><svg class="svgDial" viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class="weeklyValue" style="fill:'+color+';font-size:'+(value.length>5?29:36)+'px">'+esc(value)+'</text><text x="80" y="108" class="dialUnit">'+esc(caption)+'</text></svg></div>';
+}
+
 function dailyCalories(d){
  const g=G(d),total=finite(g.total)&&g.total>0?g.total:null,active=finite(g.active)&&g.active>=0?g.active:null,rest=total!=null&&active!=null&&active<=total?total-active:null;
  let graph='';
@@ -946,7 +960,7 @@ function home(){
  const w=weights.length?weight(weights.at(-1)):null,delta=w==null?null:w-weight(weights[0])
  const bench=history().filter(x=>x.day<=d&&!x.assist&&x.key.includes('na ławce płaskiej')&&finite(x.kg)).map(x=>x.kg)
  return trainingFirst(d)+'<div class="hub"><section><article class="focus">'+
- '<div class="gauges">'+dial('FORMA',r.score,'power')+weeklyEnergy(d,true)+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+dial('Stres',g.stress,'stress')+'</div>'+
+ '<div class="gauges">'+dial('FORMA',r.score,'power')+weeklyEnergy(d,true)+foodGauge(d)+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+dial('Stres',g.stress,'stress')+'</div>'+
  '<button class="foodToday" data-a="tab8"><span>'+(over?'Ponad limit':'Pozostało dziś')+'</span><b>'+(m.estimate?'~ ':'')+val(m.remaining==null?null:Math.abs(m.remaining))+' kcal</b></button>'+
  '<div class="micro">'+(r.pain>0?'Dyskomfort '+val(r.pain)+'/10':r.status)+'<span>'+val(m.total.kcal)+' / '+val(c.kcal)+' kcal</span></div>'+
  (m.conflict||m.partial?'<button class="notice" data-a="tab8">'+(m.conflict?'Sprawdź różnicę w kcal':'Niepełne dane posiłków')+'</button>':'')+
