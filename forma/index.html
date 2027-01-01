@@ -168,6 +168,10 @@ article .readinessInfo{padding:0!important;margin:0!important;border:0!important
 .calWarning{display:flex;align-items:center;gap:14px;padding:15px 19px;margin:12px 0 18px;border:1.5px solid #ffb6b9;border-left:5px solid #ff656f;border-radius:20px;background:#702b3be8;box-shadow:0 6px 20px #34162642;color:#fff;isolation:isolate;color-scheme:only dark}
 .calWarning svg{width:30px;height:30px;flex-shrink:0}.calWarning b{font-size:16px;display:block;color:#fff}.calWarning strong{font-size:27px;margin:3px 0;color:#ffdbdb!important;letter-spacing:-.3px}.calWarning small{color:#fff!important;font-size:13px}.calProgress.over .bar div{background:#ff7680!important;box-shadow:inset 0 0 0 1px #ffd2d4}
 @media(max-width:760px),(pointer:coarse) and (max-width:1000px){.calWarning{padding:12px 14px;gap:10px}.calWarning strong{font-size:25px}}
+
+.weeklyEnergy{margin:0 0 18px}.weeklyEnergy .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.weeklyEnergy .metrics+.metrics{margin-top:12px}.weeklyEnergy .tile small{font-size:12px;line-height:1.3}.weeklyEnergy .tile strong{font-size:clamp(20px,2.4vw,32px)}.weeklyEnergy .panelNote{margin:10px 0 0}
+article .energyInfo{padding:0!important;margin:8px 0 0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}.energyInfo summary{font-size:13px;font-weight:600;color:#d4eef8}.energyInfo p{font-size:13px;margin:6px 0}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){.weeklyEnergy .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.weeklyEnergy .tile strong{font-size:23px}}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -389,7 +393,7 @@ function nutrition(d=day,compact=false){
  const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
  if(compact)return summary+btn('tab8','Dziennik jedzenia',true,3);
  const meals=n.meals.map(m=>'<div class=mealItem><div class=mealTop><b>'+esc(m.label||'Posiłek')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
- return '<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+'</div>';
+ return weeklyEnergy(d)+'<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+'</div>';
 }
 function readiness(d){
  const g=G(d),parts=[];
@@ -465,9 +469,28 @@ function photoPanel(){
  return '<p>Porównaj zdjęcia sylwetki z dwóch dat. Pliki nie są wysyłane do internetu.</p><div class=photoCompare>'+[0,1].map(i=>'<div><label>'+ (i?'Teraz':'Wcześniej')+'<input type=file data-photo="'+i+'" accept="image/*"></label><img hidden id="photo'+i+'" alt="Zdjęcie sylwetki '+(i?'teraz':'wcześniej')+'"></div>').join('')+'</div>';
 }
 
+
+function energyWeek(d){
+ const monday=shift(d,-((dow(d)+6)%7)),sunday=shift(monday,6),start=monday<'2027-01-01'?'2027-01-01':monday;
+ if(start>sunday)return null;
+ const days=Array.from({length:1+isoDays(start,sunday)},(_,i)=>shift(start,i)),until=d<today()?d:today(),soFar=days.filter(x=>x<=until);
+ const food=soFar.map(x=>({d:x,n:mealSummary(x)})).filter(x=>finite(x.n.total.kcal)),burn=soFar.filter(x=>finite(G(x).total)&&G(x).total>0),active=soFar.filter(x=>finite(G(x).active)&&G(x).active>=0);
+ const paired=food.filter(x=>burn.includes(x.d)),actualBurn=burn.length?sum(burn.map(x=>G(x).total)):null,actualFood=food.length?sum(food.map(x=>x.n.total.kcal)):null,matched=paired.length?sum(paired.map(x=>G(x.d).total-x.n.total.kcal)):null;
+ // A moderate reference is 0.5 kg/week, not a prescribed amount of exercise.
+ const daily=Number(db.cfg.kcal),deficitDaily=550,plannedBurn=(daily+deficitDaily)*days.length,plannedFood=daily*days.length;
+ const janScenario=d.startsWith('2027-01')?Math.round((daily+db.cfg.loss*7700/31)*7/100)*100:null;
+ return {start,sunday,days,soFar,food,burn,active,paired,actualBurn,actualFood,matched,activeBurn:active.length?sum(active.map(x=>G(x).active)):null,plannedBurn,plannedFood,weeklyReference:(daily+deficitDaily)*7,dailyReference:daily+deficitDaily,janScenario,deficitDaily};
+}
+function weeklyEnergy(d){
+ const w=energyWeek(d);if(!w)return '';
+ const remaining=w.actualBurn==null?null:Math.max(0,w.plannedBurn-w.actualBurn);
+ const coverage=w.burn.length+'/'+w.days.length+' dni · Garmin';
+ return '<article class="weeklyEnergy"><h3>'+icon(3)+' Bilans tygodnia · '+stamp(w.start)+' – '+stamp(w.sunday)+'</h3><div class=metrics>'+tile('Spalanie ogółem · plan',val(w.plannedBurn),'kcal','Orientacyjnie '+val(w.dailyReference)+' dziennie')+tile('Spalone ogółem',val(w.actualBurn),'kcal',coverage)+tile('Do planu tygodnia',val(remaining),'kcal','Nie tylko trening; całkowity wydatek')+tile('Zjedzone · zapis',val(w.actualFood),'kcal',w.food.length+'/'+w.days.length+' dni · cel '+val(w.plannedFood))+'</div>'+(w.actualBurn!=null?bar(w.actualBurn,w.plannedBurn):'')+'<div class=metrics>'+tile('Bilans zgłoszonych dni',w.matched==null?'—':(w.matched>=0?'−':'+')+val(Math.abs(w.matched)),'kcal',w.paired.length+' dni z obiema wartościami')+tile('Aktywne kcal',val(w.activeBurn),'kcal','Wliczone w spalanie ogółem')+'</div><p class=panelNote>Dzień bieżący i zgłoszone posiłki mogą być niepełne. Garmin szacuje wydatek. Nie nadrabiaj brakujących kalorii na siłę.</p><details class=energyInfo><summary>Jak wyliczony jest plan? ⓘ</summary><p>Pełny tydzień: '+val(w.weeklyReference)+' kcal całkowitego spalania przy spożyciu '+val(db.cfg.kcal)+' kcal/dzień i umiarkowanym szacowanym deficycie 550 kcal/dzień.'+(w.janScenario!=null?' Cel stycznia (−'+val(db.cfg.loss)+' kg) w prostym modelu odpowiada około '+val(w.janScenario)+' kcal spalania na 7 dni; tempo jest ambitne i nie stanowi zalecenia zwiększania treningu.':'')+' Tempo zależy od rzeczywistych zmian masy i nie jest gwarantowane. <a href="https://www.hartstichting.nl/gezond-leven/bewegen/gezond-afvallen-zo-doe-je-dat" target="_blank" rel="noopener">Hartstichting</a> · <a href="https://www.niddk.nih.gov/health-information/professionals/diabetes-discoveries-practice/nih-body-weight-planner" target="_blank" rel="noopener">NIDDK</a>.</p></details></article>';
+}
+
 function home(){
  let c=db.cfg,g=G(day),t=workout(day),d=db[D()]||{}
- return readinessCard(day)+(t.rest?restCard():'')+'<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
+ return readinessCard(day)+(t.rest?restCard():'')+weeklyEnergy(day)+'<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
  (t.rest?'':card(4,5,'Aktualny trening','<h2>'+esc(t.title)+'</h2>'+recap(day)+btn('tab1','Otwórz trening',true,5)))+
  card(4,3,'Odżywianie',nutrition(day,true),true)+'</div><div style="grid-column:span 3">'+
  card(3,0,'Garmin',row('Kroki',val(g.steps))+row('Tętno spoczynkowe',val(g.hr)+' bpm')+row('Aktywne kcal',val(g.active))+row('Dystans dobowy',val(g.dayKm)+' km')+row('Stres',val(g.stress)))+
