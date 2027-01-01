@@ -185,6 +185,20 @@ article .energyInfo{padding:0!important;margin:8px 0 0!important;background:none
 .weeklyGauge h3{margin:0;text-align:center;justify-content:center;letter-spacing:.25px}
 .weeklyGauge .svgDial{width:182px;max-width:100%;height:auto}.weeklyGauge .weeklyValue{font-weight:780;letter-spacing:-.7px;fill:#fff}
 @media(min-width:761px){.weeklyGauge .svgDial{width:194px}}
+
+/* Pumpkin-orange accent layer on frosted blue. */
+:root{--accent:#ffbe80;--warn:#ffd29a}
+#logo .i path:nth-child(1){stroke:#925423}#logo .i path:nth-child(2){stroke:#ff9b48}#logo .i path:nth-child(3){stroke:#fff0d6}
+nav button.on{background:linear-gradient(155deg,#ffbe81d6,#f79345b8)!important;color:#301f16!important;border:1px solid #ffe4c2b0!important;box-shadow:inset 0 1px #fff3,0 3px 8px #3a231b29!important}
+button.on,.login button.on:not(.finger){background:linear-gradient(150deg,#ffc483,#ff9b4e)!important;color:#322015!important;border-color:#ffe2b7!important}
+button.finger.on{background:radial-gradient(ellipse at 38% 15%,#ffe0ae,#ffa34d 60%,#ce612d)!important;border-color:#ffd29c!important}
+.weeklyGauge h3{color:#ffd39e!important}.weeklyGauge .weeklyValue{fill:#fff0da!important}
+.heroGlass .tag,.pick label b{color:#ffd1a0!important}
+.warm h3,.quick h3{color:#ffd39d!important}
+.group>b,.group small.recommended{color:#ffd39d!important}
+.bar div{background:#ffb36b!important;box-shadow:inset 0 0 0 1px #ffe4bd}
+.calProgress.over .bar div{background:#ff7680!important;box-shadow:inset 0 0 0 1px #ffd2d4}
+.tile.warn strong{color:#ffd39e!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -192,7 +206,7 @@ const url='https://qpuufderjmzcumtlxkvm.supabase.co',key='sb_publishable_FK7TRye
 const $=s=>document.querySelector(s),main=$('main'),msg=$('#msg'),state=$('#state')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const paths=["M2 13h5l3-9 4 16 3-10 2 3h3", "M20 15a9 9 0 0 1-11-12A9.2 9.2 0 1 0 20 15Z", "M3 11C-1 4 8 0 12 7c4-7 13-3 9 4L12 21Z", "M13 2C14 9 5 10 8 5 0 15 6 22 12 22S24 15 17 8L16 13Z", "M4 6h16v15H4z M8 3v5m8-5v5M4 11h16m-12 5 3 2 5-5", "M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10", "M3 11l9-8 9 8M6 10v11h12V10M10 21v-6h4v6", "M5 20C-2 12 21 15 18 7M5 20h.1M18 10s-4-4-4-6a4 4 0 0 1 8 0c0 2-4 6-4 6", "M4 20v-6m7 6V9m7 11V4", "M5 4h14v17H5zM9 3h6M9 10h6m-6 5h4", "M12 3v18M3 12h18", "M12 3a9 9 0 1 0 .1 0M12 8v5l4 2", "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 12l9-9M17 3h4v4"]
-function icon(n,dark=false){return '<svg class="i" aria-hidden="true" viewBox="-2 -2 28 29" fill="none" stroke-linecap="round" stroke-linejoin="round">'+(dark?['#17556d','#287695','#efffff']:['#315f82','#9ce9f2','#e1fbff']).map((c,j)=>'<path d="'+paths[n]+'" stroke="'+c+'" transform="translate(0 '+[1.6,0,-.8][j]+')" stroke-width="'+[3.3,3.3,1.3][j]+'"/>').join('')+'</svg>'}
+function icon(n,dark=false){return '<svg class="i" aria-hidden="true" viewBox="-2 -2 28 29" fill="none" stroke-linecap="round" stroke-linejoin="round">'+(dark?['#9D480F','#F88D35','#FFF0D7']:[3,5,8,11].includes(n)?['#9D480F','#FF9C4B','#FFE3BF']:['#315f82','#9ce9f2','#e1fbff']).map((c,j)=>'<path d="'+paths[n]+'" stroke="'+c+'" transform="translate(0 '+[1.6,0,-.8][j]+')" stroke-width="'+[3.3,3.3,1.3][j]+'"/>').join('')+'</svg>'}
 $('#logo').innerHTML=icon(0)+'FORMA 2027'
 const btn=(a,t,on=false,i=null)=>'<button type=button data-a="'+esc(a)+'" class="'+(on?'on':'')+'">'+(i===null?'':icon(i,on))+t+'</button>'
 const date=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),today=()=>date(new Date()),shift=(s,n)=>date(new Date(Date.parse(s)+n*86400000)),dow=s=>new Date(s).getUTCDay()
@@ -516,7 +530,7 @@ function weeklyEnergy(d){
  for(let i=0;i<count;i++){
   const a=start+i*span/count+gap/2,z=start+(i+1)*span/count-gap/2,f=Math.min(1,Math.max(0,progress*count-i));
   segments+='<path d="'+gaugeArc(a,z)+'" stroke="#D3E5F0" stroke-opacity=".27" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
-  if(f>0)segments+='<path d="'+gaugeArc(a,a+(z-a)*f)+'" stroke="'+(remaining===0?'#A5F3CD':'#8FE9F3')+'" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
+  if(f>0)segments+='<path d="'+gaugeArc(a,a+(z-a)*f)+'" stroke="'+(remaining===0?'#A5F3CD':'#FFAF65')+'" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
  }
  return '<article class="weeklyEnergy weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><h3>Do celu tygodnia</h3><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></article>';
 }
