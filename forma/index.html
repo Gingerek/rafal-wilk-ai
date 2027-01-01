@@ -318,6 +318,17 @@ body main #atlas button[aria-pressed=true]{background:#184864!important;color:#7
 .trend svg{width:100%;display:block;touch-action:pan-y;cursor:crosshair}.trend{max-width:750px;margin:auto}.readout{justify-content:flex-start;gap:10px}.readout b{font-size:14px}.plots h3{margin-top:24px}.year{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto;padding-bottom:8px}
 body main .year button{background:var(--level)!important;border:0!important;padding:0!important;margin:0!important;border-radius:3px!important;box-shadow:none!important;min-width:0!important;min-height:0!important;width:12px;height:12px}
 @media(max-width:850px){.hub{display:block}body main article{padding:13px!important}.hub .strip{gap:2px}.view{right:4px}}
+
+.stage{container-type:inline-size}
+.stage canvas{height:min(123cqw,558px);background:linear-gradient(90deg,transparent 49.8%,#44608044 50%,transparent 50.2%)}
+.stage.single canvas{height:min(155cqw,630px);background:none}
+.stage.ready .view{position:static;display:flex;justify-content:center;gap:5px;padding:8px 4px 12px}
+.stage.ready .loading3,.stage.flat .loading3,.stage.flat canvas{display:none}
+.loading3{position:absolute;inset:49% 0 auto;text-align:center;color:#aacbe3}
+body main #atlas .view button{padding:7px 10px!important;flex:1}
+body main #atlas .modes button[aria-pressed="true"],body main #atlas .view button[aria-pressed="true"]{color:#fff!important;background:#105a79!important}
+body main #atlas details.credits{font-size:11px!important;color:#adc3da!important;background:none!important;box-shadow:none!important;border:0!important;padding:5px!important}
+.credits summary,.credits a{color:#bcdeff!important;font-size:12px!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -937,7 +948,7 @@ function home(){
 let atlasWeek=false,atlasHandle,atlasObserver
 function muscleMap(d){
  const a=lastTrainedMuscles(d),groups=[...a.primary,...a.secondary]
- return '<div id="atlas"><div class="modes"><button data-period="0" aria-pressed="'+!atlasWeek+'">Ostatni trening</button><button data-period="1" aria-pressed="'+atlasWeek+'">7 dni</button></div><div class="micro">'+(atlasWeek?stamp(shift(d,-6))+' / '+stamp(d):a.latest?stamp(a.latest):'Brak serii')+'<span>Obróć · dotknij mięśnia</span></div><div class="stage"><canvas aria-label="Obracana mapa mięśni"></canvas><div class="fallback">'+flatMap(d)+'</div><div class="view"><button data-view="0">Przód</button><button data-view="3.14159">Tył</button><button data-view="zoom" aria-label="Zmień powiększenie">±</button></div></div><div class="keys"><span>● Główne</span><span>● Pomocnicze</span><span>● Pozostałe</span></div><div id="picked" aria-live="polite"></div><div class="tags">'+groups.map(g=>'<button data-group="'+esc(g)+'">'+esc(g)+' · '+a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g)).length+'</button>').join('')+'</div></div>'
+ return '<div id="atlas"><div class="modes"><button data-period="0" aria-pressed="'+!atlasWeek+'">Ostatni trening</button><button data-period="1" aria-pressed="'+atlasWeek+'">7 dni</button></div><div class="micro">'+(atlasWeek?stamp(shift(d,-6))+' / '+stamp(d):a.latest?stamp(a.latest):'Brak serii')+'<span>Obróć · dotknij mięśnia</span></div><div class="stage"><div class="loading3">Wczytuję model 3D…</div><canvas aria-label="Obracana mapa mięśni"></canvas><div class="fallback"><small>Widok 2D</small>'+flatMap(d)+'</div><div class="view"><button data-view="both" aria-pressed="true">Oba</button><button data-view="0">Przód</button><button data-view="3.14159">Tył</button><button data-view="zoom" aria-label="Zmień powiększenie">+ / −</button></div></div><div class="keys"><span>● Główne</span><span>● Pomocnicze</span><span>● Pozostałe</span></div><div id="picked" aria-live="polite"></div><div class="tags">'+groups.map(g=>'<button data-group="'+esc(g)+'">'+esc(g)+' · '+a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g)).length+'</button>').join('')+'</div><details class="credits"><summary>Źródło modelu 3D</summary>Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. FORMA wykorzystuje model męski z uproszczoną geometrią, dopasowaniem portretu i kolorami według ćwiczeń.</details></div>'
 }
 function inspectGroup(g){
  const a=lastTrainedMuscles(day),rows=a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g))
@@ -948,8 +959,8 @@ function attachAtlas(){
  const canvas=$('#atlas canvas');if(!canvas)return
  atlasObserver=new IntersectionObserver(async entries=>{
  if(!entries[0].isIntersecting)return;atlasObserver.disconnect()
- try{const mod=await import('./atlas-27.js');if(!canvas.isConnected)return
- atlasHandle=mod.mount(canvas,lastTrainedMuscles(day),profileAvatar,inspectGroup);canvas.parentNode.classList.add('ready')
+ try{const mod=await import('./anatomy-v2.js');if(!canvas.isConnected)return
+ const next=await mod.mount(canvas,lastTrainedMuscles(day),profileAvatar,inspectGroup);if(!canvas.isConnected){next?.close();return}atlasHandle=next;canvas.parentNode.classList.add('ready')
  }catch{canvas.parentNode.classList.add('flat')}
  },{rootMargin:'200px'});atlasObserver.observe(canvas)
 }
@@ -959,7 +970,7 @@ main.addEventListener('click',e=>{
  if(b.dataset.days){range=+b.dataset.days;render();return}
  if(b.dataset.period!=null){atlasWeek=!!+b.dataset.period;$('#atlas').outerHTML=muscleMap(day);attachAtlas()}
  if(b.dataset.group)inspectGroup(b.dataset.group)
- if(b.dataset.view)atlasHandle?.move(b.dataset.view)
+ if(b.dataset.view){atlasHandle?.move(b.dataset.view);if(b.dataset.view!=='zoom')for(let t of main.querySelectorAll('[data-view]'))t.setAttribute('aria-pressed',String(t===b))}
 })
 function trend(series,start,end){
  const data=series.map(([name,color,points])=>[name,color,points.filter(([d,v])=>d>=start&&d<=end&&finite(v))]).filter(a=>a[2].length)
