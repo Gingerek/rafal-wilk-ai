@@ -210,6 +210,20 @@ button.finger.on{background:radial-gradient(ellipse at 38% 15%,#ffe4a0,#ffae27 6
 .weeklyGauge .weeklyValue{fill:#fff4d7!important}
 .bar div{background:#ffb32a!important;box-shadow:inset 0 0 0 1px #ffedb9}
 .calProgress.over .bar div{background:#ff7680!important;box-shadow:inset 0 0 0 1px #ffd2d4}
+
+.stressGauge{display:flex;justify-content:center;margin:5px 0 8px}.stressGauge .sportDial{width:128px}.stressGauge .sportDialLabel{font-size:13px}
+.dailyBurn strong{font-size:34px;font-weight:720;line-height:1.2;margin:7px 0 20px}.dailyBurn strong small{font-size:15px}
+.calSplit{display:block;width:100%;height:auto;color-scheme:only dark;forced-color-adjust:none}
+.burnSplitLabels{display:flex;justify-content:space-between;margin-top:8px;gap:12px}
+.burnSplitLabels>div:last-child{text-align:right}.burnSplitLabels b{display:block;font-size:21px;font-weight:650}.burnSplitLabels small{display:block;font-size:13px}
+
+/* Samsung Internet: keep button surfaces blue, put mandarin in SVG strokes and foreground. */
+button.on,nav button.on,.login button.on:not(.finger),#account button[data-a=tab6]{position:relative;background:#173c56!important;background-image:none!important;color:#ffca66!important;border:1px solid #a87a31!important;box-shadow:none!important;text-shadow:none!important;overflow:hidden}
+button.on svg.buttonHalo{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;forced-color-adjust:none}
+button.on svg.buttonHalo rect{stroke:#FFAE22!important;stroke-opacity:1;forced-color-adjust:none}
+button.on .i path:nth-child(2){stroke:#FFAE22!important}button.on .i path:nth-child(3){stroke:#FFE1A0!important}
+button.finger.on{background:#173c56!important;background-image:none!important;border:3px solid #FFAE22!important;color:#ffbd49!important;box-shadow:inset 0 0 12px #19415b!important}
+button.finger.on svg{filter:none}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -219,7 +233,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const paths=["M2 13h5l3-9 4 16 3-10 2 3h3", "M20 15a9 9 0 0 1-11-12A9.2 9.2 0 1 0 20 15Z", "M3 11C-1 4 8 0 12 7c4-7 13-3 9 4L12 21Z", "M13 2C14 9 5 10 8 5 0 15 6 22 12 22S24 15 17 8L16 13Z", "M4 6h16v15H4z M8 3v5m8-5v5M4 11h16m-12 5 3 2 5-5", "M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10", "M3 11l9-8 9 8M6 10v11h12V10M10 21v-6h4v6", "M5 20C-2 12 21 15 18 7M5 20h.1M18 10s-4-4-4-6a4 4 0 0 1 8 0c0 2-4 6-4 6", "M4 20v-6m7 6V9m7 11V4", "M5 4h14v17H5zM9 3h6M9 10h6m-6 5h4", "M12 3v18M3 12h18", "M12 3a9 9 0 1 0 .1 0M12 8v5l4 2", "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 12l9-9M17 3h4v4"]
 function icon(n,dark=false){return '<svg class="i" aria-hidden="true" viewBox="-2 -2 28 29" fill="none" stroke-linecap="round" stroke-linejoin="round">'+(dark?['#AA6900','#FFA917','#FFF4D1']:[3,5,8,11].includes(n)?['#AA6900','#FFAA17','#FFF1CA']:['#315f82','#9ce9f2','#e1fbff']).map((c,j)=>'<path d="'+paths[n]+'" stroke="'+c+'" transform="translate(0 '+[1.6,0,-.8][j]+')" stroke-width="'+[3.3,3.3,1.3][j]+'"/>').join('')+'</svg>'}
 $('#logo').innerHTML=icon(0)+'FORMA 2027'
-const btn=(a,t,on=false,i=null)=>'<button type=button data-a="'+esc(a)+'" class="'+(on?'on':'')+'">'+(i===null?'':icon(i,on))+t+'</button>'
+const btn=(a,t,on=false,i=null)=>'<button type=button data-a="'+esc(a)+'" class="'+(on?'on':'')+'">'+(on?'<svg class=buttonHalo viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="38" rx="8" fill="none" stroke="#FFAE22" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>':'')+(i===null?'':icon(i,on))+t+'</button>'
 const date=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),today=()=>date(new Date()),shift=(s,n)=>date(new Date(Date.parse(s)+n*86400000)),dow=s=>new Date(s).getUTCDay()
 const titles=['Dzisiaj','Aktualny trening','Plan','Trasy','Postępy','Raport','Garmin','Więcej','Odżywianie'],icons=[6,5,4,7,8,9,0,10,3]
 let session,db={},rev={},day=today(),tab=0,selected='',exercise='',mode='Wszystkie',range=90,map,refreshing,reading=false
@@ -279,7 +293,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&deviceKey)location.reload
 
 const phone=()=>matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1000px)').matches||/Android|iPhone/i.test(navigator.userAgent)
 function finger(action,title){
- return '<button class="finger on" type=button data-a="'+action+'" aria-label="'+title+'"><svg viewBox="0 0 100 100" width="104" height="104" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M22 22 Q49 -3 78 22 M11 49 C16 8 79 5 89 47 M13 65 C20 51 9 32 44 26 C67 22 82 40 81 59 M83 69 L86 75 M19 75 C34 54 17 42 43 35 C62 30 73 44 73 58 Q73 72 79 81 M26 82 Q37 68 36 53 C36 39 61 36 64 54 Q64 77 70 87 M34 87 Q45 72 45 54 C45 48 55 48 55 54 Q55 77 60 91 M44 91 Q48 85 50 77"/></svg></button>'
+ return '<button class="finger on" type=button data-a="'+action+'" aria-label="'+title+'"><svg viewBox="0 0 100 100" width="104" height="104" fill="none" stroke="#FFB222" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M22 22 Q49 -3 78 22 M11 49 C16 8 79 5 89 47 M13 65 C20 51 9 32 44 26 C67 22 82 40 81 59 M83 69 L86 75 M19 75 C34 54 17 42 43 35 C62 30 73 44 73 58 Q73 72 79 81 M26 82 Q37 68 36 53 C36 39 61 36 64 54 Q64 77 70 87 M34 87 Q45 72 45 54 C45 48 55 48 55 54 Q55 77 60 91 M44 91 Q48 85 50 77"/></svg></button>'
 }
 function lockScreen(pair=false){
  let saved=deviceSaved(),action=pair?'setup':saved?'unlock':'begin',label=pair?'Włącz odblokowanie':saved?'Odblokuj':'Skonfiguruj odcisk'
@@ -385,7 +399,7 @@ function gaugeArc(start,end,r=61){
 }
 function dial(label,n,id){
  const number=Number.isFinite(n)?Math.min(100,Math.max(0,n)):null;
- const palette=label==='Ocena snu'?['#5FB4E3','#72C9EC','#86DBF3','#A4E8FA','#B9F5FF']:['#62B8BB','#72CBC2','#8EDDC9','#A6EDD0','#C1F8DC'];
+ const palette=id==='stress'?['#E6A52B','#F2B63A','#FFC34D','#FFD16E','#FFE19D']:label==='Ocena snu'?['#5FB4E3','#72C9EC','#86DBF3','#A4E8FA','#B9F5FF']:['#62B8BB','#72CBC2','#8EDDC9','#A6EDD0','#C1F8DC'];
  const start=137,span=266,count=5,gap=5;
  let segments='';
  for(let i=0;i<count;i++){
@@ -423,7 +437,7 @@ function heartSection(d){
 
 function scores(d){
  let g=G(d);
- return '<article class=dashboard><h3>'+icon(0)+' Regeneracja · '+stamp(d)+'</h3><div class=pair>'+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+'</div><div class=bottom>'+row('Czas snu',dur(g.sleep))+'</div><h3>Ocena snu · 7 dni</h3>'+sevenBars(d,'score')+'<h3 class=stressTitle>Średni stres · 7 dni</h3>'+sevenBars(d,'stress')+heartSection(d)+'</article>';
+ return '<article class=dashboard><h3>'+icon(0)+' Regeneracja · '+stamp(d)+'</h3><div class=pair>'+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+'</div><div class=bottom>'+row('Czas snu',dur(g.sleep))+'</div><h3>Ocena snu · 7 dni</h3>'+sevenBars(d,'score')+'<h3 class=stressTitle>Średni stres · 7 dni</h3><div class=stressGauge>'+dial('Wynik dnia',g.stress,'stress')+'</div>'+sevenBars(d,'stress')+heartSection(d)+'</article>';
 }
 
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
@@ -546,12 +560,20 @@ function weeklyEnergy(d){
  return '<article class="weeklyEnergy weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><h3>Do celu tygodnia</h3><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></article>';
 }
 
+function dailyCalories(d){
+ const g=G(d),total=finite(g.total)&&g.total>0?g.total:null,active=finite(g.active)&&g.active>=0?g.active:null,rest=total!=null&&active!=null&&active<=total?total-active:null;
+ let graph='';
+ if(rest!=null){const width=active/total*300;graph='<svg class=calSplit viewBox="0 0 300 20" aria-hidden="true"><defs><clipPath id="dailyBurnClip"><rect x="0" y="0" width="300" height="20" rx="10"/></clipPath></defs><g clip-path="url(#dailyBurnClip)"><rect width="300" height="20" fill="#72CEE9"/>'+(width>0?'<rect width="'+width+'" height="20" fill="#FFAF20"/>':'')+(width>0&&width<300?'<path d="M'+width+' 0V20" stroke="#E8FAFF" stroke-width="2"/>':'')+'</g></svg><div class=burnSplitLabels><div><b style="color:#FFD17D">'+val(active)+'</b><small>Aktywne</small></div><div><b style="color:#D8F7FF">'+val(rest)+'</b><small>Spoczynkowe</small></div></div>'}
+ else if(active!=null)graph=row('Aktywne',val(active)+' kcal');
+ return '<div class=dailyBurn role="img" aria-label="Spalono ogółem '+val(total)+' kcal, aktywne '+val(active)+', spoczynkowe '+val(rest)+'"><strong>'+val(total)+' <small>kcal</small></strong>'+graph+'</div>';
+}
+
 function home(){
  let c=db.cfg,g=G(day),t=workout(day),d=db[D()]||{}
  return readinessCard(day)+(t.rest?restCard():'')+weeklyEnergy(day)+'<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
  (t.rest?'':card(4,5,'Aktualny trening','<h2>'+esc(t.title)+'</h2>'+recap(day)+btn('tab1','Otwórz trening',true,5)))+
  card(4,3,'Odżywianie',nutrition(day,true),true)+'</div><div style="grid-column:span 3">'+
- card(3,0,'Garmin',row('Kroki',val(g.steps))+row('Tętno spoczynkowe',val(g.hr)+' bpm')+row('Aktywne kcal',val(g.active))+row('Dystans dobowy',val(g.dayKm)+' km')+row('Stres',val(g.stress)))+
+ card(3,3,'Spalone kalorie',dailyCalories(day))+card(3,0,'Garmin',row('Kroki',val(g.steps))+row('Dystans dobowy',val(g.dayKm)+' km'))+
  card(3,12,'Twoje cele',row('Styczeń','−'+c.loss+' kg')+row('Wyciskanie',c.goal+' kg')+row('Ostatni wynik',history().filter(s=>s.key.includes('na ławce płaskiej')&&s.kg!=null&&s.day<=day).map(s=>s.kg+' kg × '+s.reps).pop()||db.cfg.baseline||'—')+row('Do Portugalii',Math.max(0,isoDays(day,'2027-07-01'))+' dni')+btn('tab4','Zobacz postępy'))+'</div></div>'
 }
 function measured(d){
