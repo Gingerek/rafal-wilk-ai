@@ -361,6 +361,16 @@ body main .focus button.foodToday{width:100%;display:flex;justify-content:space-
  .stage.single.dual canvas{height:min(114cqw,576px);min-height:290px;background:linear-gradient(90deg,transparent 49.6%,#6b8da21f 50%,transparent 50.4%);touch-action:pan-y pinch-zoom}
  .stage.dual .atlasLabels{display:none;pointer-events:none;position:absolute;bottom:7px;left:0;right:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center;text-align:center;font-size:12px;color:#dcecff;font-weight:700;text-shadow:0 1px 5px #05101f}
  .stage.dual.ready .atlasLabels{display:grid}.stage.single.dual .view{z-index:2}
+
+/* Expandable calorie breakdown, shared by desktop and mobile */
+body main details.calWarning{display:block!important;background:#39080beF!important;border:1.5px solid #a95057!important;border-left:5px solid #ef535e!important;border-radius:20px!important;padding:0!important;margin:12px 0 18px!important;box-shadow:0 6px 20px #34162642!important;color:#fff!important;backdrop-filter:none!important}
+.calWarningSummary{display:flex;align-items:center;gap:14px;padding:15px 19px;list-style:none;cursor:pointer;min-width:0}
+.calWarningSummary::-webkit-details-marker{display:none}.calWarningSummary:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:16px}
+.calWarningMain{flex:1;min-width:0}.calWarningSummary small{margin-left:0!important;line-height:1.4}.calWarningAction{display:block;font-size:12px;color:#ffcccf;margin-top:8px;font-weight:650}.calWarningChevron{flex:none;color:#ffd2d4;font-size:24px;line-height:1;transition:transform .15s}.calWarning[open] .calWarningChevron{transform:rotate(180deg)}
+.calWarningDetails{border-top:1px solid #ffffff30;padding:14px 19px 17px;font-size:14px;line-height:1.45;color:#fff}.calWarningDetails p{margin:0 0 12px;color:#fff;line-height:1.45}.calWarningDetails h4{margin:10px 0;font-size:15px;color:#fff}.calWarningDetails .calInline{display:inline;font-size:inherit}.calWarningDetails .calCause{padding:10px;border-radius:12px;background:#ffffff0b;color:#fff}.calWarningDetails .calCause b{font-size:14px;display:inline}
+.calRank{margin:0;padding:0;list-style:none}.calRank li{padding:8px 0;border-bottom:1px solid #ffffff20}.calRankLine{display:flex;gap:10px;justify-content:space-between;align-items:start}.calRankLine>span:first-child{min-width:0;overflow-wrap:anywhere}.calRankValue{flex:none;text-align:right;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}.calRankValue small{display:block!important;opacity:.85;font-size:11px!important}.calRankTrack{height:5px;margin:6px 0 0;border-radius:5px;overflow:hidden;background:#ffffff22}.calRankTrack>div{height:100%;border-radius:5px;background:#ffb5b9}.calRank li:first-child .calRankTrack>div{background:#ff676f}.calWarningNotes{margin-top:12px}.calWarningNotes p{font-size:12px;opacity:.85;margin:0 0 5px}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){.calWarningSummary{gap:10px;padding:12px 14px}.calWarningDetails{padding:12px 14px}.calWarningSummary svg{width:26px;height:26px}.calWarningDetails .calRankLine{gap:7px}.calWarningDetails .calRankValue{font-size:12px}}
+
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -633,10 +643,19 @@ function mealSummary(d){
  return {conflict,listed,meals,planned,plannedKcal,plannedPartial,afterPlan:cal!=null&&plannedKcal!=null&&!plannedPartial?db.cfg.kcal-cal-plannedKcal:null,total,partial,estimate:!(finite(raw.kcal)&&raw.kcal>0&&raw.kcal===cal)&&meals.some(m=>m.estimated),remaining:cal==null?null:db.cfg.kcal-cal,explicit:finite(raw.kcal)&&raw.kcal>0&&raw.kcal===cal};
 }
 function calorieWarning(d){
- const n=mealSummary(d),limit=db.cfg.kcal;
- if(!finite(n.total.kcal)||!finite(limit)||n.total.kcal<=limit)return '';
- const excess=n.total.kcal-limit;
- return '<aside class="calWarning" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2 21H22L12 3Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9V14M12 17V17.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Przekroczony limit kalorii</b><strong>+'+(n.estimate?'~':'')+val(excess)+' kcal</strong><small>'+esc(stamp(d))+' · '+(n.estimate?'ok. ':'')+val(n.total.kcal)+' / '+val(limit)+' kcal</small></div></aside>';
+ const n=mealSummary(d),limit=db.cfg.kcal,total=n.total.kcal;
+ if(!finite(total)||!finite(limit)||total<=limit)return '';
+ const excess=total-limit,approx=n.estimate||n.partial,unit=approx?'~':'';
+ const ranked=n.meals.filter(m=>finite(m.kcal)&&m.kcal>=0).slice().sort((a,b)=>b.kcal-a.kcal),top=ranked[0],listed=sum(ranked.map(m=>m.kcal)),gap=total-listed;
+ const intro='<p class="calExplanation">Spożycie przekroczyło dzienny cel o <b class="calInline">'+unit+val(excess)+' kcal</b>. Poniżej źródła kalorii według zapisanych posiłków i napojów.</p>';
+ const ranking=ranked.length?'<h4>Najwięcej kalorii</h4><ol class="calRank">'+ranked.map((m,i)=>{
+ const pct=(100*m.kcal/total),label=esc(m.label||'Posiłek'),est=m.estimated?'~':'';
+ return '<li><div class="calRankLine"><span>'+label+'</span><span class="calRankValue">'+est+val(m.kcal)+' kcal <small>('+val(Math.round(pct))+'%)</small></span></div><div class="calRankTrack" aria-hidden="true"><div style="width:'+Math.min(100,Math.max(0,pct))+'%"></div></div></li>';
+ }).join('')+'</ol>':'<p>Brak kalorii poszczególnych posiłków. Nie można wskazać największego źródła.</p>';
+ const leftover=top?total-top.kcal:null;
+ const explanation=top&&top.kcal>0?'<p class="calCause"><b>Największy udział: '+esc(top.label||'Posiłek')+'</b><br>Bez tej pozycji suma wyniosłaby '+(approx||top.estimated?'ok. ':'')+val(leftover)+' kcal'+(leftover<=limit?', czyli '+val(limit-leftover)+' kcal do limitu.':', nadal '+val(leftover-limit)+' kcal ponad cel.')+'</p>':'';
+ const notes=(gap>0.01?'<p>Nieprzypisane do pozycji: '+unit+val(gap)+' kcal.</p>':'')+(n.partial?'<p>Nie wszystkie wpisy mają podane kalorie. Ranking jest częściowy.</p>':'')+(approx||ranked.some(m=>m.estimated)?'<p>Wartości szacunkowe oznaczono ~.</p>':'')+(n.planned.length?'<p>Zaplanowane, ale jeszcze niespożyte pozycje nie są uwzględnione.</p>':'');
+ return '<details class="calWarning"><summary class="calWarningSummary"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2 21H22L12 3Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9V14M12 17V17.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg><div class="calWarningMain"><b>Przekroczony limit kalorii</b><strong>+'+unit+val(excess)+' kcal</strong><small>'+esc(stamp(d))+' · '+(approx?'ok. ':'')+val(total)+' / '+val(limit)+' kcal</small><span class="calWarningAction">Dlaczego? Zobacz szczegóły</span></div><span class="calWarningChevron" aria-hidden="true">⌄</span></summary><section class="calWarningDetails">'+intro+explanation+ranking+(notes?'<div class="calWarningNotes">'+notes+'</div>':'')+'</section></details>';
 }
 function tile(label,value,unit='',hint='',cls=''){return '<div class="tile '+cls+'"><span>'+esc(label)+'</span><strong>'+esc(value)+(unit?' <small>'+esc(unit)+'</small>':'')+'</strong><small>'+esc(hint)+'</small></div>'}
 function nutritionTargets(){
