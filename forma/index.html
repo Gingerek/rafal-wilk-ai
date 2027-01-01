@@ -241,6 +241,13 @@ button.finger.on{border-radius:50%!important;padding-bottom:0}
 .muscleFigure figcaption{font-size:13px;font-weight:650;color:#dceeff;margin-top:8px}
 .muscleLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:0 0 12px;font-size:12px;color:#e5f3ff}
 .muscleLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.muscleLegend svg{width:13px;height:13px;color-scheme:only dark;forced-color-adjust:none}
+
+.calendarGrid button.calendarCell{position:relative;isolation:isolate;display:grid;grid-template-rows:1fr 1fr;align-items:center;justify-items:center;gap:0;min-height:51px;overflow:hidden;padding:5px 1px 9px;background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important;color:#fff!important}
+.calendarGrid .calendarTile{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color-scheme:only dark;forced-color-adjust:none}
+.calendarGrid .calendarNumber{font-size:14px;line-height:1;font-weight:750;color:#fff!important}
+.calendarGrid .calendarCell small{font-size:11px;line-height:1;color:#fff!important;font-weight:650;white-space:nowrap;letter-spacing:-.3px}
+.calendarLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;color:#e5f4ff;font-size:12px}
+.calendarLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.calendarLegend svg{width:13px;height:13px;color-scheme:only dark;forced-color-adjust:none}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -594,9 +601,12 @@ function activityCalendar(d){
  const x=start.slice(0,8)+String(i+1).padStart(2,'0'),t=plan(x),done=(db['t:'+x]?.sets||[]).filter(s=>s.ok&&!s.warm),a=activities().filter(a=>a.day===x),min=sum(a.map(a=>finite(a.sec)?a.sec/60:0)),has=done.length||a.length;
  let style=has?'activeDay':t.sets.some(s=>s.reps)&&x>=today()?'plannedDay':'';
  let label=has?(done.length?done.length+' ser.':Math.round(min)+' min'):t.sets.some(s=>s.reps)&&x>=today()?t.title[0]:'';
- return '<button class="'+style+(x===d?' selectedDay':'')+'" data-a="day'+x+'" title="'+esc(x+' · '+t.title)+'">'+(i+1)+'<small>'+esc(label)+'</small></button>';
+ const palette=style==='activeDay'?['#146C45','#79F6AE']:style==='plannedDay'?['#175B9A','#80CFFF']:['#142E48','#58758E'];
+ const selected=x===d,stroke=selected?'#FFAA22':palette[1],state=style==='activeDay'?'Zapisana aktywność':style==='plannedDay'?'Zaplanowany trening':'Bez zaplanowanego treningu';
+ const tile='<svg class="calendarTile" viewBox="0 0 56 56" preserveAspectRatio="none" aria-hidden="true"><rect x="1.5" y="1.5" width="53" height="53" rx="10" fill="'+palette[0]+'" fill-opacity="'+(style?'.96':'.60')+'" stroke="'+stroke+'" stroke-width="'+(selected?'3':'1.4')+'"/>'+(style?'<rect x="17" y="47" width="22" height="3" rx="1.5" fill="'+palette[1]+'"/>':'')+'</svg>';
+ return '<button class="calendarCell '+style+(selected?' selectedDay':'')+'" data-a="day'+x+'" aria-label="'+esc(x+' · '+state+' · '+t.title+(label?' · '+label:''))+'">'+tile+'<span class="calendarNumber">'+(i+1)+'</span><small>'+esc(label)+'</small></button>';
  }).join('');
- return '<div class=calendarGrid>'+weekdays+cells+'</div><small>Zielony: zapis aktywności · niebieski: plan. Dotknij dnia.</small>';
+ return '<div class=calendarGrid>'+weekdays+cells+'</div><div class="calendarLegend"><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#79F6AE"/></svg>Zapisane</span><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#80CFFF"/></svg>Plan</span><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#FFAA22"/></svg>Wybrany dzień</span></div>';
 }
 function photoPanel(){
  return '<p>Porównaj zdjęcia sylwetki z dwóch dat. Pliki nie są wysyłane do internetu.</p><div class=photoCompare>'+[0,1].map(i=>'<div><label>'+ (i?'Teraz':'Wcześniej')+'<input type=file data-photo="'+i+'" accept="image/*"></label><img hidden id="photo'+i+'" alt="Zdjęcie sylwetki '+(i?'teraz':'wcześniej')+'"></div>').join('')+'</div>';
