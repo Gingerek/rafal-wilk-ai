@@ -155,6 +155,15 @@ article .readinessInfo{padding:0!important;margin:0!important;border:0!important
 .readinessInfo summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:32px;font-size:20px;line-height:1;color:#e3f7ff;cursor:pointer}
 .readinessInfo summary::-webkit-details-marker{display:none}
 .readinessInfo p{font-size:13px;margin:6px 0 0;color:#e8f4fc}
+
+.heartSection{margin-top:22px;padding-top:18px;border-top:1px solid rgba(228,248,255,.25)}
+.heartSection h3:not(:first-child){margin-top:17px}
+.heartTrend svg{display:block;width:100%;height:auto;color-scheme:only dark;forced-color-adjust:none}
+.heartTrend text{text-anchor:middle;font-family:system-ui,'Segoe UI',sans-serif;font-size:12px;fill:#fff}
+.heartSection .tile{min-height:91px}
+.dashboard .bottom{display:flex!important;justify-content:center}
+.dashboard .bottom .row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px}
+.dashboard .bottom .row b{font-size:20px}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -337,9 +346,23 @@ function sevenBars(d,key){
   return '<div class=sevenCol title="'+esc(label)+'"><b>'+val(v)+'</b><svg viewBox="0 0 32 112" role=img aria-label="'+esc(label)+'" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="'+gi+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+fill+'" stop-opacity=".97"/><stop offset=".20" stop-color="'+fill+'" stop-opacity=".73"/><stop offset="1" stop-color="'+base+'" stop-opacity=".38"/></linearGradient></defs><path d="M2 107H30" stroke="#E1F4FF" stroke-opacity=".35" stroke-width="1"/>'+(v==null?'':v===0?'<path d="M4 105H28" stroke="'+fill+'" stroke-width="2.5"/>':'<rect x="3" y="'+y+'" width="26" height="'+v*1.02+'" rx="2" fill="url(#'+gi+')" stroke="'+fill+'" stroke-opacity=".38" stroke-width=".7"/><path d="M4 '+y+'H28" fill="none" stroke="'+fill+'" stroke-width="2.5" stroke-linecap="round"/>')+'</svg><small>'+weekday(x)+'<span>'+x.slice(-2)+'</span></small></div>';
  }).join('')+'</div>';
 }
+
+function heartTrend(d,key,unit,color){
+ const days=Array.from({length:7},(_,i)=>shift(d,i-6)),values=days.map(x=>G(x)[key]).map(x=>Number.isFinite(x)&&x>0?x:null),nums=values.filter(x=>x!=null);
+ if(!nums.length)return '<p>Brak pomiarów w tym okresie.</p>';
+ const lo=Math.min(...nums),hi=Math.max(...nums),pad=Math.max(2,Math.round((hi-lo)*.15)),min=lo-pad,max=hi+pad,x=i=>24+i*45,y=v=>104-(v-min)*76/(max-min);
+ const grid=[28,66,104].map(y=>'<path d="M7 '+y+'H311" stroke="#E0F5FF" stroke-opacity=".23"/>').join('');
+ const connects=values.slice(1).map((v,i)=>v==null||values[i]==null?'':'<path d="M'+x(i)+' '+y(values[i])+'L'+x(i+1)+' '+y(v)+'" stroke="'+color+'" stroke-width="2.7" fill="none" stroke-linecap="round"/>').join('');
+ return '<div class=heartTrend><svg viewBox="0 0 318 145" role="img" aria-label="Wartości w '+unit+' przez 7 dni">'+grid+connects+values.map((v,i)=>(v==null?'<text x="'+x(i)+'" y="95">—</text>':'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.6" fill="#F6FFFF" stroke="'+color+'" stroke-width="1"/><text x="'+x(i)+'" y="'+(y(v)-9)+'" font-weight="750">'+val(v)+'</text>')+'<text x="'+x(i)+'" y="122">'+weekday(days[i])+'</text><text x="'+x(i)+'" y="137" opacity=".8">'+days[i].slice(-2)+'</text>').join('')+'</svg></div>';
+}
+function heartSection(d){
+ const g=G(d),hrvs=Array.from({length:14},(_,i)=>G(shift(d,-i-1)).hrv).filter(v=>Number.isFinite(v)&&v>0);
+ return '<section class=heartSection><h3>'+icon(2)+' Serce · 7 dni</h3><div class=metrics>'+tile('Tętno spoczynkowe',val(g.hr),'bpm','Garmin')+tile('HRV',val(g.hrv),'ms',hrvs.length>=5?'Średnia 14 dni: '+val(mean(hrvs))+' ms':'Garmin')+'</div><h3>Tętno spoczynkowe · bpm</h3>'+heartTrend(d,'hr','bpm','#B8F4FF')+'<h3>HRV · ms</h3>'+heartTrend(d,'hrv','ms','#A4F5CA')+'</section>';
+}
+
 function scores(d){
  let g=G(d);
- return '<article class=dashboard><h3>'+icon(0)+' Regeneracja · '+stamp(d)+'</h3><div class=pair>'+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+'</div><div class=bottom>'+row('Czas snu',dur(g.sleep))+row('HRV',val(g.hrv)+' ms')+row('Średnie HRV · 14 dni',val(readiness(d).hrvBase)+' ms')+'</div><h3>Ocena snu · 7 dni</h3>'+sevenBars(d,'score')+'<h3 class=stressTitle>Średni stres · 7 dni</h3>'+sevenBars(d,'stress')+'</article>';
+ return '<article class=dashboard><h3>'+icon(0)+' Regeneracja · '+stamp(d)+'</h3><div class=pair>'+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+'</div><div class=bottom>'+row('Czas snu',dur(g.sleep))+'</div><h3>Ocena snu · 7 dni</h3>'+sevenBars(d,'score')+'<h3 class=stressTitle>Średni stres · 7 dni</h3>'+sevenBars(d,'stress')+heartSection(d)+'</article>';
 }
 
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
