@@ -11,8 +11,22 @@ article+article,details+details{margin-top:18px}.grid>article{margin:0}.warm{bac
 button:hover{filter:brightness(1.04)}button:active{transform:translateY(3px);box-shadow:0 1px #999}.on{background:linear-gradient(#ffab4a,#ff7c13 55%,#f76b08);color:#422000;box-shadow:0 4px 0 #be4d00,0 8px 13px #d0641645,inset 0 2px 3px #fff9;border-color:#ffb263}
 nav{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);max-width:98%;flex-wrap:nowrap;overflow-x:auto;background:#dadbdd;padding:12px 14px 16px;border-radius:25px;box-shadow:inset 0 3px 6px #0002,0 2px 1px white,0 10px 32px #0002;z-index:2000}nav button{white-space:nowrap;min-height:52px}svg.i{width:28px;height:28px;overflow:visible;filter:drop-shadow(0 2px 1px #71280030);flex:none}.tools{margin:22px 0;justify-content:start}.tools input,.tools select{width:auto}summary{cursor:pointer;font-weight:650;font-size:18px}summary small{display:block;margin-left:20px;font-weight:400}.set{display:grid;grid-template-columns:30px repeat(3,minmax(50px,1fr)) 68px;gap:8px;align-items:end;margin:12px 0}.set label{min-width:0}.set input{padding:9px 5px}.set b{padding-bottom:10px}.ok{background:#fff0dd;border-radius:12px}a,#msg{color:#a03900}#msg{white-space:pre-wrap}#state{position:sticky;top:2px;z-index:1500;display:table;margin-left:auto;background:#fffc;border-radius:12px;padding:3px 10px}#state:empty,nav:empty{display:none}.bar{height:10px;border-radius:6px;background:#0001;overflow:hidden;margin:12px 0}.bar div{background:linear-gradient(90deg,#ffb445,#ff6711);height:100%}.plot{width:100%;height:auto}.login{max-width:510px;margin:8vh auto}.login label,article>label{margin-bottom:14px}#map{height:420px;isolation:isolate;border-radius:20px;background:#dae0df}.list{max-height:560px;overflow:auto;padding:6px}.list button{width:100%;margin-bottom:12px;justify-content:start;text-align:left}.big{font-size:19px}.muted{color:#666}progress{accent-color:#ff7600}
 @media(max-width:980px){.grid{display:block}.grid>article,.grid>div{margin-bottom:18px}article,details{padding:18px}nav{width:max-content;gap:7px}nav button{flex-direction:column;font-size:12px;padding:6px 9px;gap:2px}body{padding:15px 3% 118px}.set{gap:5px;grid-template-columns:22px repeat(3,minmax(48px,1fr)) 54px}.logo{font-size:17px}header button{font-size:13px;padding:8px}#map{height:320px}}
-.group{align-items:baseline}.group>b{color:#ae4500}.chart{overflow-x:auto}.sleep small{font-size:12px;line-height:1.2}.sleep{gap:3px!important}.sleep>div{min-width:0} @media(max-width:680px){body{padding-bottom:158px}nav{width:98%;display:grid;grid-template-columns:repeat(4,1fr);bottom:4px;padding:7px 8px 10px}nav button{white-space:normal;line-height:1.1;padding:3px;font-size:12px;min-height:51px}nav button:nth-child(2){grid-column:span 2}nav svg.i{width:21px;height:21px}h1{font-size:25px}.tools{gap:7px;margin:12px 0}.tools button{padding:7px 9px}.tools input{max-width:145px}header{gap:6px}.logo{letter-spacing:1px}.login{margin:4vh auto}.group{flex-wrap:nowrap}.group>b{min-width:70px;text-align:right}.group small{font-size:13px}} </style>
-<header><div class=logo id=logo></div><div id=account></div></header><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
+.group{align-items:baseline}.group>b{color:#ae4500}.chart{overflow-x:auto}.sleep small{font-size:12px;line-height:1.2}.sleep{gap:3px!important}.sleep>div{min-width:0} @media(max-width:680px){body{padding-bottom:158px}nav{width:98%;display:grid;grid-template-columns:repeat(4,1fr);bottom:4px;padding:7px 8px 10px}nav button{white-space:normal;line-height:1.1;padding:3px;font-size:12px;min-height:51px}nav button:nth-child(2){grid-column:span 2}nav svg.i{width:21px;height:21px}h1{font-size:25px}.tools{gap:7px;margin:12px 0}.tools button{padding:7px 9px}.tools input{max-width:145px}header{gap:6px}.logo{letter-spacing:1px}.login{margin:4vh auto}.group{flex-wrap:nowrap}.group>b{min-width:70px;text-align:right}.group small{font-size:13px}} .dashboard{grid-column:span 5;background:radial-gradient(ellipse at 30% 0%,white,#edeff1 80%);box-shadow:inset 1px 2px 3px #fff,0 5px 0 #c0c2c6,0 14px 28px #46351d22}
+.pair,.columns,.bottom{display:flex;gap:12px;justify-content:space-around;align-items:center}
+.dial{width:48%;max-width:215px;container-type:inline-size}
+.rim,.track,.face{border-radius:50%;aspect-ratio:1;display:grid;place-items:center}
+.rim{padding:5%;background:linear-gradient(145deg,#fff 15%,#b1b5b9 52%,#fff 75%,#c9cbce);box-shadow:0 6px 12px #28242638,inset 0 2px 3px #fff,0 2px 2px #898b90}
+.track{width:100%;background:conic-gradient(from 220deg,#ff6110 0deg,var(--h) var(--pct),#d2d3d5 var(--pct) 280deg,#f6f7f8 280deg);box-shadow:inset 0 4px 7px #24262d61;position:relative}
+.track:before{content:'';position:absolute;inset:1%;border-radius:50%;background:repeating-conic-gradient(from 220deg,#fff9 0deg .8deg,transparent 1deg 7deg)}
+.face{width:81%;position:relative;background:linear-gradient(155deg,#fff,#e3e5e8);box-shadow:inset 1px 2px 3px white,0 4px 7px #20252c55;align-content:center}
+.face strong{font:750 27cqw/1.1 'Segoe UI',sans-serif;letter-spacing:-.05em;color:#303641;text-shadow:0 2px white}
+.face span,.face small{font-size:clamp(10px,7cqw,15px);font-weight:650;color:#5a606b}
+.bottom{margin:12px 0 20px}.bottom .row{flex:1;display:grid;justify-content:center;text-align:center;gap:1px;border:0}.bottom b{font-size:21px}.bottom span{font-size:14px;color:#545862}
+.columns{align-items:flex-end;gap:3px;min-height:145px}.column{display:grid;justify-items:center;gap:5px;text-align:center}.column small{font-size:13px}.column i{width:22px;border-radius:7px;background:linear-gradient(100deg,#e85a00,#ffb14d 40%,#ff7b12 80%,#be4500);box-shadow:inset 0 3px 3px #fff8,0 3px 3px #55240042}
+#account{display:flex;align-items:center;gap:10px}.installTop{display:none}
+@media(max-width:750px){.installTop{display:block;margin:10px 0}.installTop button{width:100%}.dashboard{padding:15px}.pair{gap:9px}#state{font-size:12px}.column i{width:18px}}
+</style>
+<header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
 const url='https://qpuufderjmzcumtlxkvm.supabase.co',key='sb_publishable_FK7TRyeM429ih2xSpOWW6Q_0efjCVI1'
 const $=s=>document.querySelector(s),main=$('main'),msg=$('#msg'),state=$('#state')
@@ -35,7 +49,8 @@ async function call(path,body,method=body?'POST':'GET',headers={}){
 const localId='forma-device-v1', randomBytes=n=>crypto.getRandomValues(new Uint8Array(n))
 let deviceKey,installEvent,unlocking=false,refreshingDevice=false,lockedAt=0
 const deviceSaved=()=>!!localStorage.getItem(localId)
-function installButton(){return matchMedia('(display-mode:standalone)').matches?'':btn('install','Dodaj na pulpit',false,10)}
+let installed=false;window.addEventListener('appinstalled',()=>{installed=true;document.querySelectorAll('[data-a=install]').forEach(x=>x.remove())})
+function installButton(){return installed||matchMedia('(display-mode:standalone)').matches?'':btn('install','Dodaj na pulpit',false,10)}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
 async function install(){
@@ -67,7 +82,7 @@ async function openDevice(){
  let next=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:new TextDecoder().decode(raw)})
  deviceKey=secret;session=next;await vaultSave(info);await load();landing()
 }
-function landing(){day=today();tab=plan(day).sets.some(s=>s.reps)?1:0;render()}
+function landing(){day=today();tab=plan(day).sets.some(s=>s.reps)?1:0;render();if(!polling){clearTimeout(pollId);pollId=setTimeout(watchJournal,3000)}}
 function settings(){return '<div class=tools>'+installButton()+(deviceSaved()?btn('forget','Wyłącz odblokowanie urządzeniem'):btn('setup','Włącz odblokowanie odciskiem',true))+'</div><p>Telefon wybiera metodę weryfikacji. Może poprosić o odcisk albo PIN. Na tym urządzeniu zostanie zapisany zaszyfrowany token sesji.</p>'}
 document.addEventListener('visibilitychange',()=>{
  if(!deviceKey||!session||unlocking)return
@@ -150,8 +165,8 @@ function setGroups(sets,planned){
  return [...new Set(sets.map(s=>s.name))].map(name=>{
  let lines=sets.filter(s=>s.name===name)
  let values=lines.map(s=>s.sec&&!s.reps?(s.sec%60?s.sec+' s':s.sec/60+' min'):(s.assist?'asysta ':'')+(s.kg!=null?val(s.kg)+' kg × ':'')+(s.reps||'—')+(s.note?' · '+s.note:''))
- let prev=planned?history().filter(s=>s.day<day&&s.name===name&&s.kg!=null):[],last=prev.at(-1)?.day
- return '<div class="row group"><div><b>'+esc(name)+'</b>'+(last?'<br><small>'+stamp(last)+' · '+prev.filter(s=>s.day===last).map(s=>val(s.kg)+' kg').join(' / ')+'</small>':'')+'</div><b>'+esc(planned&&lines.length>1&&new Set(values).size===1?lines.length+' × '+values[0]:values.join(' / '))+'</b></div>'
+ let prev=planned?history().filter(s=>s.day<day&&s.key===name.replace(/ \((technika|główne)\)$/,'')&&s.kg!=null):[],last=prev.at(-1)?.day
+ let current=planned?(db[T()]?.sets||[]).filter(s=>s.ok&&s.name===name&&!s.warm):[];return '<div class="row group"><div><b>'+esc(name)+'</b>'+(current.length?'<br><b style="color:#a63b00">Zrobione · '+current.map(s=>val(s.kg)+' kg × '+val(s.reps)).join(' / ')+'</b>':'')+(last?'<br><small>'+stamp(last)+' · '+prev.filter(s=>s.day===last).map(s=>val(s.kg)+' kg').join(' / ')+'</small>':'')+'</div><b>'+esc(planned&&lines.length>1&&new Set(values).size===1?lines.length+' × '+values[0]:values.join(' / '))+'</b></div>'
  }).join('')
 }
 function training(){
@@ -163,14 +178,23 @@ function training(){
  card(4,4,'Wykonane · '+stamp(day),recap(day)+(db[D()]?.note?'<p>'+esc(db[D()].note)+'</p>':''),true)+
  card(4,11,'Przerwa','<strong id=clock>00:00</strong><div class=tools>'+btn('rest90','90 s')+btn('rest180','3 min')+btn('rest0','Stop')+'</div><p>3 min przy ciężkich seriach, 90 s przy pozostałych. Dwa powtórzenia w zapasie.</p>')+'</div></div>'
 }
+function dial(label,n,id){
+ const color=id==='power'?'#ff710c':'#f89824'
+ const number=Number.isFinite(n)?Math.min(100,Math.max(0,n)):null
+ return '<div class=dial role=img aria-label="'+label+' '+val(number)+' na 100"><div class=rim><div class=track style="--pct:'+((number||0)*2.8)+'deg;--h:'+color+'"><div class=face><span>'+esc(label)+'</span><strong>'+val(number)+'</strong><small>z 100</small></div></div></div></div>'
+}
+function scores(d){
+ let g=G(d),ds=Array.from({length:7},(_,i)=>shift(d,i-6))
+ let bars=ds.map(x=>{let v=G(x).score;return '<div class=column title="'+stamp(x)+' · '+dur(G(x).sleep)+'"><b>'+val(v)+'</b><i style="height:'+(v==null?2:Math.min(100,v))+'px;opacity:'+(v==null?.18:1)+'"></i><small>'+weekday(x)+'<br>'+x.slice(-2)+'</small></div>'}).join('')
+ return '<article class=dashboard><h3>'+icon(0)+' Regeneracja · '+stamp(d)+'</h3><div class=pair>'+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+'</div><div class=bottom>'+row('Czas snu',dur(g.sleep))+row('HRV',val(g.hrv)+' ms')+'</div><h3>Ocena snu · 7 dni</h3><div class=columns>'+bars+'</div></article>'
+}
 function home(){
- let c=db.cfg,g=G(day),t=workout(day),n=t.sets.filter(s=>s.ok).length,ener=g.energy,d=db[D()]||{},days=Array.from({length:7},(_,i)=>shift(day,i-6))
- let ring='<svg style="max-width:290px;display:block;margin:auto" viewBox="0 0 310 282">'+Array.from({length:100},(_,j)=>'<path d="M155 10v'+(j%5?16:25)+'" stroke-linecap="round" stroke-width="4" transform="rotate('+(-144+j*2.9)+' 155 155)" stroke="'+(j<ener?'#ff7b12':'#d6d7da')+'"/>').join('')+'<text x="155" y="175" font-size="78" text-anchor="middle" fill="#303036">'+val(ener)+'</text><text x="155" y="212" fill="#aa4700" text-anchor="middle">Body Battery</text></svg>'
- return '<div class=grid>'+card(4,0,'Energia · '+stamp(day),ring+row('Kroki',val(g.steps))+row('Tętno spoczynkowe',val(g.hr)+' bpm')+row('HRV',val(g.hrv)+' ms')+row('Aktywne kcal',val(g.active))+row('Dystans dobowy',val(g.dayKm)+' km'))+
- '<div style="grid-column:span 4">'+card(4,1,'Sen · 7 dni','<h2>'+dur(g.sleep)+'</h2><div class=sleep style="display:flex;align-items:end;gap:7px;height:151px">'+days.map(x=>'<div style="flex:1;text-align:center" title="'+dur(G(x).sleep)+'"><div style="background:linear-gradient(#ffbd65,#ff7412);border-radius:6px;height:'+Math.min(110,G(x).sleep/360||0)+'px"></div><small>'+weekday(x)+'<br>'+x.slice(-2)+'</small></div>').join('')+'</div>')+
- card(4,3,'Cel dzienny','<strong>'+val(c.kcal)+' kcal</strong>'+row('Spożyte kcal',val(d.kcal??g.kcal))+row('Masa ciała',val(weight(day))+' kg')+btn('tab5','Raport · 20:00'),true)+'</div><div style="grid-column:span 4">'+
+ let c=db.cfg,g=G(day),t=workout(day),d=db[D()]||{}
+ return '<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
  card(4,5,'Aktualny trening','<h2>'+esc(t.title)+'</h2>'+recap(day)+btn('tab1','Otwórz trening',true,5))+
- card(4,12,'Twoje cele',row('Styczeń','−'+c.loss+' kg')+row('Wyciskanie',c.goal+' kg')+row('Ostatni wynik',history().filter(s=>s.key.includes('na ławce płaskiej')&&s.kg!=null&&s.day<=day).map(s=>s.kg+' kg × '+s.reps).pop()||'—')+btn('tab4','Zobacz postępy'))+'</div></div>'
+ card(4,3,'Cel dzienny','<strong>'+val(c.kcal)+' kcal</strong>'+row('Spożyte kcal',val(d.kcal??g.kcal))+row('Masa ciała',val(weight(day))+' kg')+btn('tab5','Raport'),true)+'</div><div style="grid-column:span 3">'+
+ card(3,0,'Garmin',row('Kroki',val(g.steps))+row('Tętno spoczynkowe',val(g.hr)+' bpm')+row('Aktywne kcal',val(g.active))+row('Dystans dobowy',val(g.dayKm)+' km')+row('Stres',val(g.stress)))+
+ card(3,12,'Twoje cele',row('Styczeń','−'+c.loss+' kg')+row('Wyciskanie',c.goal+' kg')+row('Ostatni wynik',history().filter(s=>s.key.includes('na ławce płaskiej')&&s.kg!=null&&s.day<=day).map(s=>s.kg+' kg × '+s.reps).pop()||'—')+btn('tab4','Zobacz postępy'))+'</div></div>'
 }
 function measured(d){
  return activities().filter(a=>a.day===d&&!a.id.startsWith('a:m')).map(a=>'<div class=row><b>'+esc(a.title)+'</b><span>'+dur(a.sec)+(a.km?' · '+val(a.km)+' km':'')+'</span></div>'+(a.sets||[]).map(s=>row(s.name,val(s.kg)+' kg × '+val(s.reps)+' · '+dur(s.sec))).join('')).join('')
@@ -225,11 +249,11 @@ async function gpx(file){
 }
 function garmin(){
  let s=db.sync||{}
- return '<div class=grid>'+card(7,0,'Garmin Connect','<h2>'+(s.connected?'Połączono':'Połącz zegarek')+'</h2><p>'+esc(s.msg||'W Garmin Connect Web utwórz klucz Personal API. Wpisz go tylko tutaj. Klucz jest przechowywany w Supabase Vault.')+'</p><p>'+(s.at?new Date(s.at).toLocaleString('pl-PL'):'')+'</p><label>Klucz Personal API<input id=api type=password autocomplete=off placeholder="Klucz z Garmin Connect"></label><div class=tools>'+btn('sync','Synchronizuj',true,0)+(s.connected?btn('disconnect','Odłącz'):'')+'</div><p>Pobieranie co 3 godziny obejmuje ostatnie 3 dni. Ręczna synchronizacja pobiera 7 dni do daty wybranej u góry. Serie, pomiary i GPS zależą od danych zegarka.</p><a href="https://connect.garmin.com/app/settings/personalApiToken" target=_blank rel=noopener>Otwórz klucze w Garmin Connect ↗</a>')+card(5,9,'Prywatny dziennik',settings()+'<p>Dziennik odświeża się automatycznie.</p><div class=tools>'+btn('refresh','Pobierz zmiany')+btn('export','Eksport JSON')+btn('logout','Wyloguj')+'</div><p>Eksport zawiera prywatne pomiary i współrzędne tras.</p>',true)+'</div>'
+ return '<div class=grid>'+card(7,0,'Garmin Connect','<h2>'+(s.connected?'Połączono':'Połącz zegarek')+'</h2><p>'+esc(s.msg||'W Garmin Connect Web utwórz klucz Personal API. Wpisz go tylko tutaj. Klucz jest przechowywany w Supabase Vault.')+'</p><p>'+(s.at?new Date(s.at).toLocaleString('pl-PL'):'')+'</p><label>Klucz Personal API<input id=api type=password autocomplete=off placeholder="Klucz z Garmin Connect"></label><div class=tools>'+btn('sync','Synchronizuj',true,0)+(s.connected?btn('disconnect','Odłącz'):'')+'</div><p>Automatycznie 3 razy dziennie · 07:00, 13:00 i 20:00 UTC. Każde pobranie obejmuje ostatnie 3 dni. Ręczna synchronizacja pobiera 7 dni do daty wybranej u góry. Serie, pomiary i GPS zależą od danych zegarka.</p><a href="https://connect.garmin.com/app/settings/personalApiToken" target=_blank rel=noopener>Otwórz klucze w Garmin Connect ↗</a>')+card(5,9,'Prywatny dziennik',settings()+'<p>Dziennik odświeża się automatycznie.</p><div class=tools>'+btn('refresh','Pobierz zmiany')+btn('export','Eksport JSON')+btn('logout','Wyloguj')+'</div><p>Eksport zawiera prywatne pomiary i współrzędne tras.</p>',true)+'</div>'
 }
 function render(){
  if(map){map.remove();map=null}
- $('#account').innerHTML=btn('tab6',db.sync?.connected?'Garmin ✓':'Połącz Garmin',true,0)
+ $('.installTop').innerHTML=installButton();$('#account').innerHTML=btn('tab6',db.sync?.connected?'Garmin ✓':'Połącz Garmin',true,0)
  $('nav').innerHTML=titles.map((t,i)=>btn('tab'+i,t,i===tab,icons[i])).join('')
  $('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})
  main.innerHTML='<h1>'+(tab?titles[tab]:'Dzień dobry, '+esc(db.cfg.name))+'</h1><div class=tools>'+btn('back','‹')+'<input aria-label="Data" type=date id=day value="'+day+'">'+btn('forward','›')+btn('today','Dziś')+'<b>'+new Date(day).toLocaleDateString('pl-PL',{weekday:'long'})+'</b>'+btn('refresh','Odśwież')+'</div>'+[home,training,week,routes,stats,report,garmin][tab]()
@@ -263,7 +287,7 @@ document.onclick=async e=>{
  if(a==='retry')return flush()
  if(a==='logout'){if(dirty.size)throw Error('Poczekaj na zapis');await call('/auth/v1/logout?scope=local',{});localStorage.removeItem(localId);location.reload();return}
  if(a==='export'){let data={...db};for(let id of by('a'))if(db[id].gps){let k='p:'+id.slice(2);data[k]??=(await call(rest+'?id=eq.'+encodeURIComponent(k)))[0]?.body}let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='Forma-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
- if(a.startsWith('tab'))tab=+a.slice(3)
+ if(a.startsWith('tab')){tab=+a.slice(3);if(tab===1&&!polling){clearTimeout(pollId);watchJournal()}}
  if(a==='today')day=today()
  if(a==='back'||a==='forward')day=shift(day,a==='back'?-1:1)
  if(a==='prevweek'||a==='nextweek')day=shift(day,a==='prevweek'?-7:7)
@@ -282,15 +306,20 @@ document.onclick=async e=>{
 async function autoUpdate(){
  if(!session||!db.cfg||unlocking||busy||reading||dirty.size||document.hidden||$('#api')?.value||document.activeElement?.matches('input,textarea,select'))return
  try{
- let newest=await call(rest+'?select=id,rev&id=not.like.p:*&order=changed.desc&limit=1')
- if(!newest.length||newest[0].rev===rev[newest[0].id]||busy||dirty.size||reading)return
+ let newest=await call(rest+'?select=id,rev&id=not.like.p:*&order=changed.desc&limit=6')
+ if(!newest.length||newest.every(x=>x.rev===rev[x.id])||busy||dirty.size||reading)return
  let last=selected,wasMap=!!map
  await load()
  if(tab!==3||!wasMap||last!==selected)rerender()
  state.textContent='✓ Pobrano dane'
  }catch{state.textContent='Nie odświeżono Garmina. Spróbuj ponownie.'}
 }
-setInterval(autoUpdate,60000)
+let polling=false,pollId
+async function watchJournal(){
+ if(!polling){polling=true;try{await autoUpdate()}finally{polling=false}}
+ pollId=setTimeout(watchJournal,session&&tab===1&&!document.hidden?3000:15000)
+}
+pollId=setTimeout(watchJournal,3000)
 document.addEventListener('visibilitychange',autoUpdate)
 login()
 </script></html>
