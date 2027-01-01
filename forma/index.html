@@ -692,6 +692,30 @@ document.onchange=e=>{let t=e.target;if(t.dataset.photo!=null&&t.files?.[0]){let
  if(t.id==='day'&&t.value)day=t.value;else if(t.id==='ex')exercise=t.value;else if(t.id==='mode')mode=t.value;else if(t.id==='range')range=parseInt(t.value);else if(t.type==='checkbox')return rerender();else return;render()}
 let end=0
 setInterval(()=>{if($('#clock'))$('#clock').textContent=dur(Math.max(0,Math.ceil((end-Date.now())/1000))).slice(3)},300)
+let fastTapAt=0,touchStart=null;
+async function biometricTap(action,b){
+ if(unlocking)return;
+ unlocking=true;msg.textContent='';
+ try{
+  // Request the platform authenticator immediately inside the user gesture.
+  const pending=action==='setup'?setupDevice():openDevice();b.disabled=true;await pending;
+ }catch(e){if(e.name==='NotAllowedError')throw Error('Nie potwierdzono odblokowania. Spróbuj ponownie lub użyj hasła.');throw e}
+ finally{unlocking=false;b.disabled=false}
+}
+document.addEventListener('pointerdown',e=>{
+ const b=e.target.closest?.('button.finger[data-a="unlock"]');
+ if(!b||e.pointerType!=='touch'||!e.isPrimary||b.disabled)return;
+ touchStart={id:e.pointerId,x:e.clientX,y:e.clientY,b};
+},{passive:true});
+document.addEventListener('pointercancel',e=>{if(touchStart?.id===e.pointerId)touchStart=null},{passive:true});
+document.addEventListener('pointerup',e=>{
+ const t=touchStart;touchStart=null;
+ if(!t||e.pointerId!==t.id||e.pointerType!=='touch'||!e.isPrimary||t.b.disabled||!t.b.isConnected)return;
+ if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>15||!t.b.contains(e.target))return;
+ fastTapAt=Date.now();
+ biometricTap('unlock',t.b).catch(error);
+},{passive:true});
+
 document.onclick=async e=>{
  let b=e.target.closest('[data-a]');if(!b)return
  let a=b.dataset.a;msg.textContent=''
@@ -704,8 +728,7 @@ document.onclick=async e=>{
  if(a==='install')return await install()
  if(a==='lock'){location.reload();return}
  if(a==='forget'){deviceKey=null;localStorage.removeItem(localId);render();return}
- if(a==='unlock'||a==='setup'){if(unlocking)return;unlocking=true;b.disabled=true
- try{if(a==='setup')await setupDevice();else await openDevice()}catch(e){if(e.name==='NotAllowedError')throw Error('Nie potwierdzono odblokowania. Spróbuj ponownie lub użyj hasła.');throw e}finally{unlocking=false;b.disabled=false}return}
+ if(a==='unlock'||a==='setup'){if(a==='unlock'&&Date.now()-fastTapAt<800)return;await biometricTap(a,b);return}
  if(a==='retry')return flush()
  if(a==='logout'){if(dirty.size)throw Error('Poczekaj na zapis');await call('/auth/v1/logout?scope=local',{});localStorage.removeItem(localId);location.reload();return}
  if(a==='export'){let data={...db};for(let id of by('a'))if(db[id].gps){let k='p:'+id.slice(2);data[k]??=(await call(rest+'?id=eq.'+encodeURIComponent(k)))[0]?.body}let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='Forma-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
