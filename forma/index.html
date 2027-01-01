@@ -25,7 +25,7 @@ nav{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);max-width:98%
 .columns{align-items:flex-end;gap:3px;min-height:145px}.column{display:grid;justify-items:center;gap:5px;text-align:center}.column small{font-size:13px}.column i{width:22px;border-radius:7px;background:linear-gradient(100deg,#e85a00,#ffb14d 40%,#ff7b12 80%,#be4500);box-shadow:inset 0 3px 3px #fff8,0 3px 3px #55240042}
 #account{display:flex;align-items:center;gap:10px}.installTop{display:none}
 @media(max-width:750px){.installTop{display:block;margin:10px 0}.installTop button{width:100%}.dashboard{padding:15px}.pair{gap:9px}#state{font-size:12px}.column i{width:18px}}
-</style>
+.thumb{text-align:center;padding:32px 18px;margin:6vh auto}.thumb h3{justify-content:center}.thumb h1{margin-top:22px}.thumb p{max-width:300px;margin:12px auto 28px}.finger.on{display:flex;width:162px;height:162px;border-radius:50%;margin:36px auto 32px;background:radial-gradient(ellipse at 38% 15%,#ffb541,#ff7a0a 60%,#df5100);border:4px solid #ffbd64;box-shadow:0 6px 0 #b64905,0 13px 22px #9f480543,inset 0 4px 10px #fff8;touch-action:manipulation}.finger svg{filter:drop-shadow(0 2px 1px #8f3d0055)}.finger:active{transform:translateY(4px)}.alternate{background:none;box-shadow:none;border:0;text-decoration:underline;color:#545862}.finger:disabled{opacity:.62}body:has(.thumb){padding-bottom:16px} </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
 const url='https://qpuufderjmzcumtlxkvm.supabase.co',key='sb_publishable_FK7TRyeM429ih2xSpOWW6Q_0efjCVI1'
@@ -54,7 +54,7 @@ function installButton(){return installed||matchMedia('(display-mode:standalone)
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
 async function install(){
- if(!installEvent)return alert('W Chrome na telefonie otwórz menu ⋮ i wybierz „Dodaj do ekranu głównego”, a potem „Zainstaluj”.')
+ if(!installEvent){msg.textContent='W menu ⋮ wybierz „Otwórz w Chrome”, a w Chrome wybierz ⋮ i „Dodaj do ekranu głównego”.';scrollTo(0,0);return}
  await installEvent.prompt();installEvent=null
 }
 async function deviceSecret(info){
@@ -73,7 +73,7 @@ async function setupDevice(){
  let cred=await navigator.credentials.create({publicKey:{rp:{name:'Forma 2027'},user:{id:randomBytes(32),name:'Forma 2027',displayName:'Dziennik Forma'},challenge:randomBytes(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},extensions:{prf:{}},timeout:60000}})
  let info={id:[...new Uint8Array(cred.rawId)],salt:[...randomBytes(32)]}
  if(cred.getClientExtensionResults().prf?.enabled===false)throw Error('Ten menedżer kluczy nie obsługuje PRF. Pozostaje logowanie hasłem.')
- deviceKey=await deviceSecret(info);await vaultSave(info);render();state.textContent='✓ Odblokowanie urządzeniem włączone'
+ deviceKey=await deviceSecret(info);await vaultSave(info);landing();state.textContent='✓ Odblokowanie urządzeniem włączone'
 }
 async function openDevice(){
  let info=JSON.parse(localStorage.getItem(localId))
@@ -87,18 +87,30 @@ function settings(){return '<div class=tools>'+installButton()+(deviceSaved()?bt
 document.addEventListener('visibilitychange',()=>{
  if(!deviceKey||!session||unlocking)return
  if(document.hidden){lockedAt=Date.now();document.body.style.visibility='hidden'}
- else{if(lockedAt&&Date.now()-lockedAt>15000){location.reload();return}
+ else{if(lockedAt&&(phone()||Date.now()-lockedAt>15000)){location.reload();return}
  lockedAt=0;document.body.style.visibility=''}
 })
 window.addEventListener('pageshow',e=>{if(e.persisted&&deviceKey)location.reload()})
 
-function login(){
- main.innerHTML='<article class=login><h3>'+icon(12)+' Prywatny dziennik</h3><h1>Twoja forma</h1><div class=tools>'+(deviceSaved()?btn('unlock','Odblokuj odciskiem',true):'')+installButton()+'</div><form><label>Adres e-mail<input required type=email autocomplete=username></label><label>Hasło<input required type=password minlength=8 autocomplete=current-password></label><div class=tools><button class=on>Zaloguj się</button></div></form><small>Po pierwszym logowaniu wybierz Garmin i włącz odblokowanie odciskiem.</small></article>'
- $('form').onsubmit=async e=>{e.preventDefault();msg.textContent='';let signup=e.submitter?.name==='create',p={email:$('[type=email]').value.trim(),password:$('[type=password]').value}
- try{let r=await call('/auth/v1/'+(signup?'signup':'token?grant_type=password'),p)
- if(!r.access_token){msg.textContent='Sprawdź pocztę i potwierdź adres. Po potwierdzeniu wróć tutaj.';return}
- session=r;await load();landing()
- }catch(e){error(e)}}
+const phone=()=>matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1000px)').matches||/Android|iPhone/i.test(navigator.userAgent)
+function finger(action,title){
+ return '<button class="finger on" type=button data-a="'+action+'" aria-label="'+title+'"><svg viewBox="0 0 100 100" width="104" height="104" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M22 22 Q49 -3 78 22 M11 49 C16 8 79 5 89 47 M13 65 C20 51 9 32 44 26 C67 22 82 40 81 59 M83 69 L86 75 M19 75 C34 54 17 42 43 35 C62 30 73 44 73 58 Q73 72 79 81 M26 82 Q37 68 36 53 C36 39 61 36 64 54 Q64 77 70 87 M34 87 Q45 72 45 54 C45 48 55 48 55 54 Q55 77 60 91 M44 91 Q48 85 50 77"/></svg></button>'
+}
+function lockScreen(pair=false){
+ let saved=deviceSaved(),action=pair?'setup':saved?'unlock':'begin',label=pair?'Włącz odblokowanie':saved?'Odblokuj':'Skonfiguruj odcisk'
+ main.innerHTML='<article class="login thumb"><h3>'+icon(12)+' Prywatny dziennik</h3><h1>Forma 2027</h1>'+finger(action,label)+'<h2>'+label+'</h2><p>'+(pair?'Dotknij ikony i potwierdź utworzenie klucza na telefonie.':saved?'Dotknij ikony, a następnie przyłóż palec do czytnika telefonu.':'Przy pierwszym użyciu potwierdź konto. Potem wystarczy dotknąć ikony.')+'</p><button class=alternate data-a="'+(pair?'skip':'password')+'">'+(pair?'Pomiń teraz':'Użyj hasła')+'</button></article>'
+}
+function login(password=false,pair=false){
+ if(!password&&(deviceSaved()||phone()))return lockScreen()
+ main.innerHTML='<article class=login><h3>'+icon(12)+' Prywatny dziennik</h3><h1>'+(pair?'Potwierdź konto':'Twoja forma')+'</h1>'+(pair?'<p>Zaloguj się raz, żeby powiązać telefon z kontem.</p>':'')+'<form><label>Adres e-mail<input required type=email autocomplete=username></label><label>Hasło<input required type=password minlength=8 autocomplete=current-password></label><div class=tools><button class=on>Zaloguj się</button>'+((deviceSaved()||phone())?btn('returnlock','Wróć'):'')+'</div></form></article>'
+ $('form').onsubmit=async e=>{e.preventDefault();msg.textContent=''
+ let f=e.target,b=f.querySelector('.on');b.disabled=true
+ try{
+ let r=await call('/auth/v1/token?grant_type=password',{email:f.querySelector('[type=email]').value.trim(),password:f.querySelector('[type=password]').value})
+ if(!r.access_token)throw Error('Nie udało się potwierdzić konta.')
+ session=r;await load();f.reset()
+ if(pair)lockScreen(true);else landing()
+ }catch(e){b.disabled=false;error(e)}}
 }
 const rest='/rest/v1/journal'
 async function load(){
@@ -253,7 +265,7 @@ function garmin(){
 }
 function render(){
  if(map){map.remove();map=null}
- $('.installTop').innerHTML=installButton();$('#account').innerHTML=btn('tab6',db.sync?.connected?'Garmin ✓':'Połącz Garmin',true,0)
+ $('.installTop').innerHTML=installButton();$('#account').innerHTML=(deviceKey?btn('lock','Zablokuj'):'')+btn('tab6',db.sync?.connected?'Garmin ✓':'Połącz Garmin',true,0)
  $('nav').innerHTML=titles.map((t,i)=>btn('tab'+i,t,i===tab,icons[i])).join('')
  $('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})
  main.innerHTML='<h1>'+(tab?titles[tab]:'Dzień dobry, '+esc(db.cfg.name))+'</h1><div class=tools>'+btn('back','‹')+'<input aria-label="Data" type=date id=day value="'+day+'">'+btn('forward','›')+btn('today','Dziś')+'<b>'+new Date(day).toLocaleDateString('pl-PL',{weekday:'long'})+'</b>'+btn('refresh','Odśwież')+'</div>'+[home,training,week,routes,stats,report,garmin][tab]()
@@ -279,11 +291,16 @@ document.onclick=async e=>{
  let b=e.target.closest('[data-a]');if(!b)return
  let a=b.dataset.a;msg.textContent=''
  try{
+ if(a==='begin')return login(true,true)
+ if(a==='password')return login(true)
+ if(a==='returnlock')return lockScreen()
+ if(a==='skip')return landing()
  if(a==='tiles')return
  if(a==='install')return await install()
+ if(a==='lock'){location.reload();return}
  if(a==='forget'){deviceKey=null;localStorage.removeItem(localId);render();return}
- if(a==='unlock'||a==='setup'){if(unlocking)return;unlocking=true
- try{if(a==='setup')await setupDevice();else await openDevice()}catch(e){if(e.name==='NotAllowedError')throw Error('Nie potwierdzono odblokowania. Spróbuj ponownie lub użyj hasła.');throw e}finally{unlocking=false}return}
+ if(a==='unlock'||a==='setup'){if(unlocking)return;unlocking=true;b.disabled=true
+ try{if(a==='setup')await setupDevice();else await openDevice()}catch(e){if(e.name==='NotAllowedError')throw Error('Nie potwierdzono odblokowania. Spróbuj ponownie lub użyj hasła.');throw e}finally{unlocking=false;b.disabled=false}return}
  if(a==='retry')return flush()
  if(a==='logout'){if(dirty.size)throw Error('Poczekaj na zapis');await call('/auth/v1/logout?scope=local',{});localStorage.removeItem(localId);location.reload();return}
  if(a==='export'){let data={...db};for(let id of by('a'))if(db[id].gps){let k='p:'+id.slice(2);data[k]??=(await call(rest+'?id=eq.'+encodeURIComponent(k)))[0]?.body}let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='Forma-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
@@ -304,7 +321,7 @@ document.onclick=async e=>{
  }catch(e){b.disabled=false;error(e)}
 }
 async function autoUpdate(){
- if(!session||!db.cfg||unlocking||busy||reading||dirty.size||document.hidden||$('#api')?.value||document.activeElement?.matches('input,textarea,select'))return
+ if($('.login')||!session||!db.cfg||unlocking||busy||reading||dirty.size||document.hidden||$('#api')?.value||document.activeElement?.matches('input,textarea,select'))return
  try{
  let newest=await call(rest+'?select=id,rev&id=not.like.p:*&order=changed.desc&limit=6')
  if(!newest.length||newest.every(x=>x.rev===rev[x.id])||busy||dirty.size||reading)return
