@@ -357,6 +357,7 @@ body main .gauges .weeklyGauge svg{width:100%}
 body main .focus button.foodToday{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14px!important;padding:10px!important}
  .trainingFirst{margin:0 0 16px;padding:17px 18px!important;border:1px solid #6cabd060!important;background:linear-gradient(145deg,#194562,#0b223d 65%)!important}.trainingTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.trainingTop h2{margin:3px 0 12px!important;font-size:clamp(23px,5vw,31px);line-height:1.13;color:#fff}.trainingTop small{color:#ffd27b;font-weight:700}.trainingTop>svg{width:32px;height:32px}.trainingPlanHead{display:flex;flex-direction:column;gap:5px;margin:6px 0 9px}.trainingPlanHead span{font-size:13px;font-weight:700;color:#ffd27b;text-transform:capitalize}.trainingPlanHead strong{font-size:19px;color:#fff}.trainingPreview{margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;list-style:none}.trainingPreview li{display:flex;justify-content:space-between;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid #bed7ec21;font-size:13px;line-height:1.25}.trainingPreview li span{color:#e8f4ff;flex:1;min-width:0}.trainingPreview li b{font-size:12px;color:#ffdc95;white-space:nowrap}.trainingWarm,.trainingWalk{font-size:12px;color:#c1dfed;margin:10px 0}.trainingWalk{display:flex;gap:7px;align-items:center}.trainingWalk svg{width:18px;height:18px}.trainingFirst .trainingCta{margin:12px 0 0!important}.trainingFirst .trainingCta b{font-size:15px;margin:0}.trainingFirst .trainingCta>svg{width:20px;height:20px}.stage,.stage.single,.stage.single canvas{touch-action:pan-y pinch-zoom}.stage.single .view{touch-action:manipulation}
  @media(max-width:700px){.trainingFirst{padding:14px!important}.trainingPreview{grid-template-columns:1fr;gap:0}.trainingPreview li{padding:7px 0}.trainingTop h2{font-size:24px}.trainingTop>svg{width:27px;height:27px}}
+ .idlePrivacy{position:fixed;inset:0;z-index:2147483647;visibility:visible!important;display:grid;place-items:center;text-align:center;padding:24px;background:#0b1c32;color:#e8f4ff;font-size:16px;font-weight:650}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -379,7 +380,8 @@ async function call(path,body,method=body?'POST':'GET',headers={}){
  return data
 }
 const localId='forma-device-v1', randomBytes=n=>crypto.getRandomValues(new Uint8Array(n))
-let deviceKey,installEvent,unlocking=false,refreshingDevice=false,lockedAt=0
+let deviceKey,installEvent,unlocking=false,refreshingDevice=false
+const inactivityLimit=10*60*1000;let lastUse=0,idleTimer=0,idleLocked=false,lastIdleFlush=0
 const deviceSaved=()=>!!localStorage.getItem(localId)
 let installed=false;window.addEventListener('appinstalled',()=>{installed=true;document.querySelectorAll('[data-a=install]').forEach(x=>x.remove())})
 function installButton(){return installed||matchMedia('(display-mode:standalone)').matches?'':btn('install','Dodaj na pulpit',false,10)}
@@ -420,15 +422,54 @@ async function openDevice(){
  let next=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:new TextDecoder().decode(raw)})
  deviceKey=secret;session=next;await vaultSave(info);await load();landing()
 }
-function landing(){day=today();lastToday=day;tab=0;render();if(!polling){clearTimeout(pollId);pollId=setTimeout(watchJournal,3000)}}
+function landing(){day=today();lastToday=day;tab=0;startInactivity();render();if(!polling){clearTimeout(pollId);pollId=setTimeout(watchJournal,3000)}}
 function settings(){return '<div class=tools>'+installButton()+(deviceSaved()?btn('forget','Wyłącz odblokowanie urządzeniem'):btn('setup','Włącz odblokowanie odciskiem',true))+'</div><p>Telefon wybiera metodę weryfikacji. Może poprosić o odcisk albo PIN. Na tym urządzeniu zostanie zapisany zaszyfrowany token sesji.</p>'}
-document.addEventListener('visibilitychange',()=>{
- if(!deviceKey||!session||unlocking)return
- if(document.hidden){lockedAt=Date.now();document.body.style.visibility='hidden'}
- else{if(lockedAt&&(phone()||Date.now()-lockedAt>15000)){location.reload();return}
- lockedAt=0;document.body.style.visibility=''}
-})
-window.addEventListener('pageshow',e=>{if(e.persisted&&deviceKey)location.reload()})
+// A session remains only in memory. Do not persist a decrypted key or authentication token.
+function scheduleInactivity(){
+ clearTimeout(idleTimer);
+ if(!session||!lastUse||idleLocked)return;
+ idleTimer=setTimeout(checkInactivity,Math.max(0,inactivityLimit-(Date.now()-lastUse)));
+}
+function startInactivity(){
+ idleLocked=false;lastUse=Date.now();document.body.style.visibility=document.hidden?'hidden':'';scheduleInactivity();
+}
+function finishIdleLock(){
+ // Never discard a pending journal edit or interrupt a refresh that is rotating the encrypted vault.
+ if(!busy&&!refreshingDevice&&!dirty.size){location.reload();return}
+ const now=Date.now();
+ if(dirty.size&&!busy&&navigator.onLine&&now-lastIdleFlush>=15000){lastIdleFlush=now;flush()}
+ idleTimer=setTimeout(finishIdleLock,2000);
+}
+function checkInactivity(){
+ if(!session||!lastUse||unlocking)return false;
+ if(idleLocked)return true;
+ if(Date.now()-lastUse<inactivityLimit){scheduleInactivity();return false}
+ idleLocked=true;clearTimeout(idleTimer);
+ // Private content stays hidden even while unsaved changes finish.
+ document.body.style.visibility='hidden';
+ if(busy||refreshingDevice||dirty.size){
+  const cover=document.createElement('div');cover.className='idlePrivacy';cover.setAttribute('role','status');
+  cover.textContent='Sesja zablokowana. Oczekuję na bezpieczne dokończenie zapisu.';
+  document.body.appendChild(cover);
+ }
+ finishIdleLock();return true;
+}
+function noteUse(e){
+ if(!session||!lastUse||unlocking||document.hidden||e?.isTrusted===false)return;
+ if(checkInactivity()){if(e){e.stopImmediatePropagation();if(e.cancelable&&e.type!=='touchmove'&&e.type!=='wheel')e.preventDefault()}return}
+ // Touch scrolling and mouse wheel can produce many events; throttle timer resets.
+ const now=Date.now();if(now-lastUse>=500){lastUse=now;scheduleInactivity()}
+}
+for(const type of ['pointerdown','keydown','touchmove','wheel','click'])document.addEventListener(type,noteUse,{capture:true,passive:type==='touchmove'||type==='wheel'});
+function resumeFromBackground(){
+ if(!session||!lastUse||unlocking)return;
+ if(checkInactivity())return;
+ if(document.hidden){document.body.style.visibility='hidden';return}
+ // Opening the already-running app counts as activity. Preserve selected date/tab/scroll.
+ document.body.style.visibility='';lastUse=Date.now();scheduleInactivity();
+}
+document.addEventListener('visibilitychange',resumeFromBackground);
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeFromBackground()});
 
 const phone=()=>matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1000px)').matches||/Android|iPhone/i.test(navigator.userAgent)
 function finger(action,title){
@@ -476,7 +517,7 @@ async function flush(){
 }
 addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault();e.returnValue=true}})
 addEventListener('online',()=>{if(dirty.size)flush()})
-setInterval(async()=>{if(!session||refreshingDevice||session.expires_at>Date.now()/1000+300)return
+setInterval(async()=>{if(!session||idleLocked||refreshingDevice||session.expires_at>Date.now()/1000+300)return
  refreshingDevice=true
  try{session=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(deviceKey)await vaultSave()}catch(e){error(e)}finally{refreshingDevice=false}},60000)
 const by=p=>Object.keys(db).filter(k=>k.startsWith(p+':')).sort(),val=x=>x==null?'—':Number(x).toLocaleString('pl-PL',{maximumFractionDigits:2}),dur=s=>s==null?'—':[Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':'),sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>a.length?sum(a)/a.length:null
@@ -1166,7 +1207,7 @@ document.onclick=async e=>{
  if(a==='skip')return landing()
  if(a==='tiles')return
  if(a==='install')return await install()
- if(a==='lock'){location.reload();return}
+ if(a==='lock'){lastUse=Date.now()-inactivityLimit;checkInactivity();return}
  if(a==='forget'){deviceKey=null;preparedDevice=null;preparedRaw=null;localStorage.removeItem(localId);render();return}
  if(a==='unlock'||a==='setup'){if(a==='unlock'&&Date.now()-fastTapAt<800)return;await biometricTap(a,b);return}
  if(a==='retry')return flush()
@@ -1189,7 +1230,7 @@ document.onclick=async e=>{
  }catch(e){b.disabled=false;error(e)}
 }
 async function autoUpdate(){
- if($('.login')||!session||!db.cfg||unlocking||busy||reading||dirty.size||document.hidden||$('#api')?.value||document.activeElement?.matches('input,textarea,select'))return
+ if($('.login')||!session||idleLocked||!db.cfg||unlocking||busy||reading||dirty.size||document.hidden||$('#api')?.value||document.activeElement?.matches('input,textarea,select'))return
  try{
  let newest=await call(rest+'?select=id,rev&id=not.like.p:*&order=changed.desc&limit=6')
  if(!newest.length||newest.every(x=>x.rev===rev[x.id])||busy||dirty.size||reading)return
