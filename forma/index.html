@@ -629,18 +629,22 @@ let lastAutoRest='',restLabel='';
 function exercisedGroups(name){
  const n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
  const rules=[
- [/martwy ciag/,['plecy','posladki','tyl ud'],['uda','brzuch','przedramiona']],
- [/podciaganie|wioslowanie|sciaganie drazka/,['plecy'],['biceps','barki','przedramiona','brzuch']],
+ [/martwy ciag/,['prostowniki grzbietu','posladki','tyl ud'],['uda','brzuch','przedramiona','czworoboczny','przywodziciele']],
+ [/podciaganie|sciaganie drazka/,['najszerszy grzbietu'],['biceps','barki','czworoboczny','przedramiona','brzuch','rotatory barku']],
+ [/wioslowanie/,['najszerszy grzbietu','czworoboczny'],['biceps','barki','przedramiona','brzuch','prostowniki grzbietu','rotatory barku']],
  [/uginanie (przedramion|hantlami|mlotkowe|na wyciagu)/,['biceps'],['przedramiona']],
  [/wyciskanie francuskie|prostowanie przedramion/,['triceps'],['przedramiona']],
  [/wyciskanie zolnierskie|unoszenie hantli bokiem/,['barki'],['triceps','brzuch']],
- [/odwrotne rozpietki/,['barki'],['plecy']],
- [/wyciskanie.*(lawce|klatke)|rozpietki/,['klatka'],['barki','triceps']],
+ [/odwrotne rozpietki/,['barki'],['czworoboczny','rotatory barku']],
+ [/wyciskanie.*(lawce|klatke)|rozpietki/,['klatka'],['barki','triceps','zębaty przedni']],
  [/wznosy kolan|allachy|deska/,['brzuch'],[]],
- [/przysiad|suwnicy/,['uda','posladki'],['tyl ud','brzuch','plecy']],
+ [/przysiad|suwnicy/,['uda','posladki'],['tyl ud','brzuch','prostowniki grzbietu','przywodziciele']],
  [/wyprosty nog/,['uda'],[]],
  [/uginanie podudzi/,['tyl ud'],[]],
- [/wspiecia na palce/,['lydki'],[]]
+ [/wspiecia na palce/,['lydki'],[]],
+ [/przywodzenie nog|przywodzenie ud/,['przywodziciele'],[]],
+ [/odwodzenie nog|odwodzenie ud/,['posladki'],[]],
+ [/unoszenie palcow|zgiecie grzbietowe/,['piszczelowy przedni'],[]]
  ];
  const r=rules.find(([re])=>re.test(n));if(!r)return null;
  const names={'posladki':'pośladki','tyl ud':'tył ud','lydki':'łydki'};
@@ -658,8 +662,7 @@ function lastTrainedMuscles(d){
    p.forEach(g=>{scores[g]=(scores[g]||0)+1;direct[g]=(direct[g]||0)+1});
    s.filter(g=>!p.includes(g)).forEach(g=>{scores[g]=(scores[g]||0)+.35});
  }
- const max=Math.max(0,...Object.values(scores));
- const primary=Object.keys(scores).filter(g=>direct[g]>0&&(direct[g]>=3||scores[g]>=Math.max(1,max*.4)));
+ const primary=Object.keys(scores).filter(g=>(direct[g]||0)>0);
  const secondary=Object.keys(scores).filter(g=>!primary.includes(g));
  return {latest,primary,secondary,scores,direct};
 }
@@ -669,40 +672,76 @@ function muscleMap(d){
  const id=back?'mmB':'mmF', color=g=>primary.includes(g)?'main':secondary.includes(g)?'assist':'idle';
  const shape='M80 10 C68 10 64 18 64 29 L64 35 Q61 34 62 40 Q63 44 66 46 Q69 51 70 56 L69 61 L65 64 Q54 67 43 70 C29 73 25 86 23 99 L15 130 Q12 141 12.2 151 Q10.8 155 9.5 159 Q7 162 5.2 164 L2 168 Q0.6 170.5 3.2 172 Q5 173 7.7 170.8 L9.5 169.2 L7.8 181.9 Q7.5 184.7 10.1 185.2 Q12.2 185.2 13.2 182.3 L15 174.5 L13.9 187.4 Q13.7 190 16.2 190 Q18.7 190 19.2 187 L20.3 175.5 L20 185.7 Q20 188.5 22.1 188.5 Q24.4 188.4 24.7 185.5 L25 174.8 L25.8 182.6 Q26.3 184.6 28.1 183.8 Q30 182.7 29.6 180 L28.2 168 Q27.6 162.8 27.8 153 L34 145 Q41 134 43 120 L48 104 Q49 121 54 134 L53 153 Q47 169 44 185 Q40 204 45 226 L47 247 Q43 267 47 282 L52 320 L49 333 Q41 339 46 343 L65 343 Q71 343 69 336 L67 320 L69 284 Q76 265 71 249 L75 224 Q79 207 80 192 Q81 207 85 224 L89 249 Q84 265 91 284 L93 320 L91 336 Q89 343 95 343 L114 343 Q119 339 111 333 L108 320 L113 282 Q117 267 113 247 L115 226 Q120 204 116 185 Q113 169 107 153 L106 134 Q111 121 112 104 L117 120 Q119 134 126 145 L132.20 153 Q132.4 162.8 131.8 168 L130.4 180 Q130 182.7 131.9 183.8 Q133.7 184.6 134.2 182.6 L135 174.8 L135.3 185.5 Q135.6 188.4 137.9 188.5 Q140 188.5 140 185.7 L139.7 175.5 L140.8 187 Q141.3 190 143.8 190 Q146.3 190 146.1 187.4 L145 174.5 L146.8 182.3 Q147.8 185.2 149.9 185.2 Q152.5 184.7 152.2 181.9 L150.5 169.2 L152.3 170.8 Q155 173 156.8 172 Q159.4 170.5 158 168 L154.8 164 Q153 162 150.5 159 Q149.2 155 147.8 151 Q148 141 145 130 L137 99 C135 86 131 73 117 70 Q106 67 95 64 L91 61 L90 56 Q91 51 94 46 Q97 44 98 40 Q99 34 96 35 L96 29 C96 18 92 10 80 10Z';
  const grad=(name,a,b,c)=>name==='base'?'<linearGradient id="'+id+name+'" x1="0" y1=".1" x2="1" y2=".8"><stop offset="0" stop-color="'+a+'"/><stop offset=".52" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>':'<radialGradient id="'+id+name+'" cx=".32" cy=".24" r=".92"><stop offset="0" stop-color="'+a+'"/><stop offset=".48" stop-color="'+b+'"/><stop offset=".86" stop-color="'+c+'"/><stop offset="1" stop-color="'+c+'"/></radialGradient>';
- const defs='<defs>'+grad('base','#7798AF','#3E5D76','#223D55')+grad('idle','#A0BBCB','#6B879C','#354D64')+grad('main','#FFB1A2','#F44D45','#A5192A')+grad('assist','#FFF2A4','#FFD337','#BC8410')+'</defs>';
- const path=(g,s)=>'<path d="'+s+'" fill="url(#'+id+color(g)+')" stroke="#142C43" stroke-opacity=".86" stroke-width=".75" stroke-linejoin="round"><title>'+esc(g)+(scores[g]?' · '+(direct[g]||0)+' serii głównego zaangażowania':'')+'</title></path>';
- const pair=(g,s)=>path(g,s)+'<g transform="translate(160 0) scale(-1 1)">'+path(g,s)+'</g>';
+ const defs='<defs>'+grad('base','#56768F','#314C65','#172F48')+grad('idle','#65B9FF','#297CCB','#16437E')+grad('main','#FF9584','#EB433C','#941B30')+grad('assist','#FFE982','#F8C52B','#AA7410')+'</defs>';
+ const muscleNames={'M51.2 78.9':'Mięsień piersiowy większy','M45.9 73.5':'Mięsień naramienny','M35.4 102.8':'Mięsień dwugłowy ramienia','M35.8 104':'Mięsień trójgłowy ramienia','M32.3 105.5':'Mięsień trójgłowy ramienia','M77.8 56.5':'Mięsień czworoboczny','M52 86':'Mięsień najszerszy grzbietu','M77.3 111':'Prostowniki grzbietu','M48.8 83.3':'Mięśnie stożka rotatorów','M61.4 106.1':'Mięsień prosty brzucha','M63.7 121.9':'Mięsień prosty brzucha','M65.1 139':'Mięsień prosty brzucha','M52 104.5':'Mięsień skośny zewnętrzny brzucha','M49.2 99.3':'Mięsień zębaty przedni','M57.6 175.5':'Mięsień prosty uda','M70.6 186.7':'Mięsień obszerny przyśrodkowy','M48.8 184.7':'Mięsień obszerny boczny','M54.4 196':'Mięsień dwugłowy uda','M70.3 196.3':'Mięśnie półścięgnisty i półbłoniasty','M56.6 155.7':'Mięsień pośladkowy wielki','M55 153':'Mięsień pośladkowy średni','M54.9 251.6':'Mięsień brzuchaty łydki','M65.2 251.1':'Mięsień brzuchaty łydki','M53.6 251.4':'Mięsień piszczelowy przedni','M64.6 256.1':'Prostowniki palców stopy'};
+ const path=(g,s)=>'<path d="'+s+'" fill="url(#'+id+color(g)+')" stroke="#102A43" stroke-opacity=".72" stroke-width=".44" stroke-linejoin="round"><title>'+esc(muscleNames[s.split(' ').slice(0,2).join(' ')]||g)+(scores[g]?' · '+(direct[g]||0)+' serii głównego zaangażowania':'')+'</title></path>';
+ // Individual curved fascicles, following the orientation of each muscle.
+ const fascicles={
+ 'M77.8 56.5':'M76 63 Q69 69 55 78 M76 70 Q67 74 57 81 M76 78 Q68 78 61 85 M76 87 Q69 85 65 91 M76 102 Q73 96 69 94',
+ 'M52 86':'M54 91 Q62 104 66 137 M56 92 Q69 105 67 132 M59 94 Q72 108 70 124 M54 103 Q56 123 61 139',
+ 'M77.3 111':'M76 116 Q73 141 69 153 M77 132 Q75 146 74 157',
+ 'M45.9 73.5':back?'M43 76 Q40 85 34 96 M39 77 Q34 85 31 94 M46 79 Q45 87 36 96 M48 83 Q44 90 40 95':'M43 76 Q41 87 35 99 M40 77 Q34 87 31 94 M46 78 Q46 88 39 96 M48 82 Q47 89 43 92',
+ 'M35.8 104':'M43 101 Q37 112 31 129 M41 104 Q38 118 34 128 M37 106 Q33 118 30 125',
+ 'M32.3 105.5':'M32 109 Q30 119 27 126',
+ 'M56.6 155.7':'M58 159 Q59 172 72 185 M62 158 Q65 170 76 179 M56 164 Q55 180 65 190 M54 172 Q55 185 60 188',
+ 'M54.4 196':'M55 201 Q53 219 56 235 M59 201 Q57 219 59 238 M64 201 Q61 221 61 234 M66 204 Q64 220 63 228',
+ 'M70.3 196.3':'M74 198 Q73 217 67 236 M71 205 Q70 220 67 229',
+ 'M51.2 78.9':'M50 86 Q62 77 75 79 M50 87 Q64 81 76 84 M49 89 Q64 86 76 89 M49 91 Q62 93 76 94 M50 92 Q62 99 75 98 M52 94 Q61 103 70 101',
+ 'M35.4 102.8':'M42 100 Q35 112 31 128 M40 103 Q35 118 33 130 M43 105 Q40 119 35 126',
+ 'M61.4 106.1':'M64 108 Q66 114 66 118 M69 108 Q70 113 70 119 M74 107 L74 119',
+ 'M63.7 121.9':'M66 125 L67 135 M70 126 L70 137 M74 125 L74 137',
+ 'M65.1 139':'M68 142 Q69 152 72 157 M72 142 L74 159 M75 142 L76 158',
+ 'M52 104.5':'M53 109 Q54 120 58 131 M55 110 Q57 126 60 139 M56 113 Q59 136 62 146',
+ 'M57.6 175.5':'M58 180 Q53 204 55 219 Q55 233 57 237 M61 181 Q58 204 58 219 L59 234 M64 185 Q63 208 61 222 M66 190 Q65 203 63 213',
+ 'M70.6 186.7':'M74 191 Q72 217 65 237 M72 196 Q71 218 67 229',
+ 'M48.8 184.7':'M50 188 Q46 202 49 222 M52 190 Q49 204 49 212',
+ 'M27.7 136.1':'M29 139 Q25 147 22 156 M32 137 Q28 148 24 155 M34 136 Q30 145 27 151',
+ 'M54.9 251.6':'M55 255 Q51 270 57 293 M58 254 Q56 272 59 301 M62 253 Q62 277 61 289 M65 256 Q65 273 63 282',
+ 'M53.6 251.4':'M54 255 Q51 273 56 296 M58 254 Q56 277 57 304 M62 255 Q61 278 59 290',
+ 'M65.2 251.1':'M67 257 Q68 273 64 286',
+ 'M64.6 256.1':'M67 261 Q66 278 64 291'
+ };
+ const fibers=s=>{
+   const f=fascicles[s.split(' ').slice(0,2).join(' ')];if(!f)return '';
+   return '<path d="'+f+'" fill="none" stroke="#09263D" stroke-opacity=".16" stroke-width=".5" stroke-linecap="round"/><path d="'+f+'" transform="translate(-.28 -.35)" fill="none" stroke="#fff4e5" stroke-opacity=".34" stroke-width=".24" stroke-linecap="round"/>';
+ };
+ const pair=(g,s)=>{const a=path(g,s)+fibers(s);return a+'<g transform="translate(160 0) scale(-1 1)">'+a+'</g>';};
  const line=(s,opacity='.35')=>'<path d="'+s+'" fill="none" stroke="#d7ecf6" stroke-opacity="'+opacity+'" stroke-width=".8" stroke-linecap="round"/>';
  const lines=s=>line(s)+'<g transform="translate(160 0) scale(-1 1)">'+line(s)+'</g>';
  let body='';
  if(back){
  // Trapezius, latissimus and spinal erectors
- body+=pair('plecy','M77.8 56.5 C72 63 68 66 59 71 C53 74 50 77 48 81 C57 82 63 85 67.5 94 C71 101 74 108 77.8 109.5Z');
- body+=pair('plecy','M52 86 C59 88 64.5 94 69.5 103 C74 110 75 119 72 128 C69 138 65 144 62 148 C57 138 55 126 53 116 C51.5 106 50.8 94 52 86Z');
- body+=pair('plecy','M77.3 111 C75 117 72 125 70 135 C68 145 65 150 64 154 Q70 158 77.3 161.5Z');
+ body+=pair('rotatory barku','M48.8 83.3 C54 83.8 59.2 86.9 63 94 L60.4 100.1 Q55.2 93.7 49.1 89.2Z');
+ body+=pair('czworoboczny','M77.8 56.5 C72 63 68 66 59 71 C53 74 50 77 48 81 C57 82 63 85 67.5 94 C71 101 74 108 77.8 109.5Z');
+ body+=pair('najszerszy grzbietu','M52 86 C59 88 64.5 94 69.5 103 C74 110 75 119 72 128 C69 138 65 144 62 148 C57 138 55 126 53 116 C51.5 106 50.8 94 52 86Z');
+ body+=pair('prostowniki grzbietu','M77.3 111 C75 117 72 125 70 135 C68 145 65 150 64 154 Q70 158 77.3 161.5Z');
  body+=pair('barki','M45.9 73.5 C35.9 72 29 81 28 90 C27.4 96.6 30 101 34.1 103.5 C39.6 98.1 46 95 50.1 87.6 C51.7 82 49.2 76.4 45.9 73.5Z');
  body+=pair('triceps','M35.8 104 C39.4 100.6 43.1 97.4 45.1 94.7 C46.3 101.8 43.1 113.8 39.9 123 C36.5 133.6 32.2 136.5 28.7 132.4 C25.8 126 31.7 113 35.8 104Z');
  body+=pair('triceps','M32.3 105.5 Q28 112 25.9 122 Q25.3 128.7 28.1 131 L32.8 119.5 Q35.9 110.3 32.3 105.5Z');
+ body+=pair('pośladki','M55 153 Q60 149 64 151 L68 155 Q57 158 51.8 170 Q52 160 55 153Z');
  body+=pair('pośladki','M56.6 155.7 C65.2 152 72.8 156 76.8 162.8 L77.5 182.3 C77 190.7 69.8 196.4 60.8 194.5 C52.6 192.4 49.1 185.3 51.2 174 C52 165.3 54.4 159.5 56.6 155.7Z');
  body+=pair('tył ud','M54.4 196 C59.7 198.9 66 200.2 69 196.6 C70.3 208 67.3 224.7 62.3 237.8 C60.2 243.1 57.2 244.1 54.7 239.1 C49.1 227 48.8 208.7 54.4 196Z');
  body+=pair('tył ud','M70.3 196.3 Q73.4 192.6 77 192 Q75.8 210 71.9 225.2 Q68.2 240 65.2 243.5 Q63.6 236 66.8 224.2 Q71 208 70.3 196.3Z');
  }else{
  // Deltoids, clavicular and sternal pecs, biceps, rectus and obliques
  body+=pair('barki','M45.9 73.5 C36.5 72 29.7 79 28 89.2 C26.7 96 29.6 101.9 33.6 103.4 C38 97 43.5 94.2 48.9 89 C51.9 84 49.1 77.7 45.9 73.5Z');
- body+=pair('klatka','M51.2 78.9 C56.7 74.4 66.5 73.6 74 76.1 C76.9 77.1 78.1 80.4 78 85 L77.6 95.1 C76 101.9 69.4 105.8 60.7 104.2 C53.5 102.9 48.1 98.1 46.7 91.5 C46.3 87 48.1 82 51.2 78.9Z');
+ body+=pair('klatka','M51.2 78.9 C57.8 74.2 67.7 72.9 75.4 76 C77.7 77.3 78.5 80.4 78.3 85 L77.9 96.2 C76.2 102.8 69 106.3 60 104.2 C52.2 102.4 47.4 98.5 45.7 92 C45.3 89 47.7 82.4 51.2 78.9Z');
  body+=pair('biceps','M35.4 102.8 C38.4 98.6 42.6 95.4 44.6 96.6 C45.2 103.6 43.8 110.7 40.3 119.8 C37.2 128.7 32.5 135.9 28.7 132.7 C25 129.3 29.7 113.7 35.4 102.8Z');
- body+=pair('brzuch','M62.3 106.3 Q70 108 77.9 104.9 L77.7 119.3 Q70.7 123 64.2 119.6 C62.6 116.9 62.2 110.6 62.3 106.3Z');
- body+=pair('brzuch','M64.6 122.6 Q71.1 125 77.7 122 L77.7 136.3 Q71.2 139.8 65.4 136.1 Q64.5 130.3 64.6 122.6Z');
- body+=pair('brzuch','M65.9 139.8 Q72 142 77.7 139.4 L77.3 162.4 Q70.9 162.1 68.2 156.5 Q65.9 148.2 65.9 139.8Z');
- body+=pair('brzuch','M52 104.5 C55.5 106.2 58.2 108.5 59.3 112.9 C60.4 123.6 61.2 137 64 151.7 C60.2 149.7 56.6 143.5 54.1 135 C52 125.8 51.2 114.2 52 104.5Z');
+ body+=pair('brzuch','M61.4 106.1 Q70 108 78.4 104.9 L78.2 119.8 Q70.1 122.6 63.4 119.9 C61.5 116.8 61.1 110.6 61.4 106.1Z');
+ body+=pair('brzuch','M63.7 121.9 Q70.8 124.3 78.2 121.7 L78.1 136.8 Q71.1 140.1 64.7 136.6 Q63.5 130 63.7 121.9Z');
+ body+=pair('brzuch','M65.1 139 Q72 141.6 78.1 139 L77.8 166.5 Q71 165.5 68 158.7 Q65.4 148.6 65.1 139Z');
+ body+=pair('zębaty przedni','M49.2 99.3 Q52 102 56.9 104.4 L56.7 108.8 L53.6 107.5 L53.5 112.9 L50.7 111.2 Q49.5 105.6 49.2 99.3Z');
+ body+=pair('brzuch','M52 104.5 C54 107.5 56.3 108.8 58.7 111 C60.7 120.8 61.2 139.9 65.1 156.5 Q66 164 62 165.8 C56.1 160.7 53 151.1 52.3 140.4 C51.3 125.8 50.8 113.8 52 104.5Z');
  body+=pair('uda','M57.6 175.5 C62.1 175.2 65.8 180.9 68.8 188.5 C68.3 201.9 64.8 218 60.7 233.3 C59 239.8 56.4 243.2 53.8 239.5 C49.8 229.5 49.5 213.1 51.4 199 C52.7 188.4 54.9 179.1 57.6 175.5Z');
  body+=pair('uda','M70.6 186.7 Q74 188.9 77 192.1 Q75.8 212.6 71.4 230.5 C68.6 239.2 66.5 243 63.8 240 Q62.2 236.2 65.2 225.3 Q70 208.6 70.6 186.7Z');
+ body+=pair('przywodziciele','M76.8 194.5 L79.1 193 Q78.3 210 74.4 225 L72.1 232.7 Q74.6 215.7 76.8 194.5Z');
  body+=pair('uda','M48.8 184.7 C46 194.3 44.8 207.8 47.2 220.1 L50.1 233.9 C49.3 218.5 49.5 203.8 53.9 189.1 Q53.2 184.2 48.8 184.7Z');
  }
+ body+=pair('przedramiona','M24.9 134.5 Q22 141 17.6 152 Q16 156 18.8 157.3 Q21.9 152.2 24.7 145.7 L29.5 134.8Z');
  body+=pair('przedramiona','M27.7 136.1 C31.4 136.5 34.7 133.4 37.1 130.1 C36.1 139.1 32.2 147.3 29.1 153.2 Q25.3 159.7 21.3 159 C16.2 157.8 21.1 147 27.7 136.1Z');
- body+=pair('łydki',back?'M54.9 251.6 C59.8 247.6 65.6 249.7 68 257.1 C70.8 266.2 67.2 278.6 63.9 288.3 L59.3 308 C55.3 304.6 52.3 294.2 50.4 282.3 C48.1 269.4 50.5 257.8 54.9 251.6Z':'M53.6 251.4 C59 248.8 64 251.8 65.2 258.7 C65.7 270 61.5 285.4 58.4 299.8 L56 313 C52.9 303.2 50.5 289.1 49.2 276.2 C48.2 265.4 49.5 255.2 53.6 251.4Z');
- body+=pair('łydki',back?'M67.2 255.5 C71.3 261.1 70.3 272.1 67.5 281.1 L62.8 294.8 Q63.4 275.4 67.2 255.5Z':'M66.2 256.1 Q70.7 264.2 67.4 280.5 L62 299.2 Q62.3 279.8 66.2 256.1Z');
- const details=back?line('M80 60 L80 159 M80 163 L80 188','.45')+lines('M63 74 Q71 82 75 101 M55.5 99 Q63 116 69 127 M56 170 Q64 163 73 175 M55.4 208 Q60 220 58.9 233 M54.5 260 Q58 274 57.5 288','.28'):line('M80 66 L80 73 M80 105 L80 162','.45')+lines('M53 82 Q63 78 73 84 M53.4 90 Q63 87 72 93 M34.1 108 Q33 118 31.3 126 M56.1 192 Q59.2 203 56.8 224 M53.5 263 Q55.2 275 54.7 287','.27');
+ body+=pair(back?'łydki':'piszczelowy przedni',back?'M54.9 251.6 C58.2 247.7 62 249.6 63.2 257.3 Q65 272 60.8 289.6 Q58.7 297 56.5 293.9 C52.3 287.8 50.1 278 50 269 C49.6 260.5 51.4 254.8 54.9 251.6Z':'M53.6 251.4 Q59.2 248.1 61.4 255.1 C62.6 268.5 59.9 283.6 57.4 294.2 L55.8 308.8 Q53.1 293.4 51.2 281 Q48.9 262 53.6 251.4Z');
+ body+=pair(back?'łydki':'piszczelowy przedni',back?'M65.2 251.1 C70.8 255 71.9 263.6 69.7 274.2 Q67 286.1 62.7 293.4 Q62.2 284.6 64 274.6 Q66.1 261.8 65.2 251.1Z':'M64.6 256.1 Q69.9 261.5 67.4 275.4 Q65.1 286.3 61.7 297.8 Q62.1 278.6 64.6 256.1Z');
+ const details=back?line('M80 60 L80 159 M80 163 L80 188','.26')+lines('M60 293 Q59 312 59 326 M57 294 Q57 313 58 326','.32'):line('M80 66 L80 73 M80 105 L80 162','.26')+lines('M62 294 Q60 311 60 325 M59 244 Q63 247 65 250','.32');
  const personalized=!back&&!!profileAvatar;
  const bodyShape=(personalized||back)?shape.replace(/^.*?L65 64/,'M68.6 49.8 C70 53.8 70 57.7 67.5 60.8 Q66 62.5 65 64').replace(/L91 61 L90 56.*?Z$/,'L92.5 60.8 C90 57.7 90 53.8 91.4 49.8 Z'):shape;
  const faceClip="M80 6.5 C69.4 6.5 63.8 16 63.5 25.5 Q61.2 24 61.6 29.5 Q61.7 34.9 64.8 37.2 Q65 45.7 70 51.2 L69.2 55 Q68.2 58.2 66 60.4 Q65.2 63 70.4 65.1 Q80 68.2 89.6 65.1 Q94.8 63 94 60.4 Q91.8 58.2 90.8 55 L90 51.2 Q95 45.7 95.2 37.2 Q98.3 34.9 98.4 29.5 Q98.8 24 96.5 25.5 C96.2 16 90.6 6.5 80 6.5Z";
@@ -711,11 +750,11 @@ function muscleMap(d){
  const dorsalDetail=line('M12 157 Q14 164 12 171 M18 158 L17 173 M24 158 L23 172 M10 174 Q16 172 23 173','.43')+
  '<g fill="#B5CDDD" fill-opacity=".26" stroke="#C1D5E4" stroke-opacity=".58" stroke-width=".48"><path d="M8.2 180.5 Q10 179.1 11.6 181 L11 183.5 Q9.5 184.2 8.3 183Z"/><path d="M14.4 184.3 Q16.2 183.3 18 184.7 L17.5 187.5 Q15.8 188.6 14.4 187.4Z"/><path d="M20.7 182.9 Q22.1 182.1 23.8 183 L23.5 186.2 Q22 187 20.7 185.7Z"/><path d="M26.1 179.8 Q27.6 179.1 28.7 180.2 L28.4 182.1 Q27 182.5 26.4 181.7Z"/><path d="M3.3 168 Q4.5 166.7 5.8 167.7 L5.3 170 Q3.8 171 2.8 169.9Z"/></g>';
  const hand=back?dorsalDetail:palmDetail;const hands=hand+'<g transform="translate(160 0) scale(-1 1)">'+hand+'</g>';
- const headBack=back?'<g transform="translate(-12 -6.48) scale(1.15 1.12)"><g transform="translate(-12 -2.56) scale(1.15 1.04)"><path d="M80 10C70 10 65 18 65 29L65 36Q62 35 63 40Q65 44 68 47L71 53Q72 57 70 61L67 64L80 57L93 64L90 61Q88 57 89 53L92 47Q95 44 97 40Q98 35 95 36L95 29C95 18 90 10 80 10Z" fill="url(#'+id+'idle)" stroke="#b1c8d8" stroke-opacity=".65" stroke-width=".8"/>'+line('M80 51 L80 60','.3')+lines('M67 37 Q69 43 70 46 M71 54 Q74 59 77 61')+'</g></g>':''; 
+ const headBack=back?'<g transform="translate(-12 -6.48) scale(1.15 1.12)"><g transform="translate(-12 -2.56) scale(1.15 1.04)"><path d="M80 10C70 10 65 18 65 29L65 36Q62 35 63 40Q65 44 68 47L71 53Q72 57 70 61L67 64L80 57L93 64L90 61Q88 57 89 53L92 47Q95 44 97 40Q98 35 95 36L95 29C95 18 90 10 80 10Z" fill="url(#'+id+'base)" stroke="#b1c8d8" stroke-opacity=".65" stroke-width=".8"/>'+line('M80 51 L80 60','.3')+lines('M67 37 Q69 43 70 46 M71 54 Q74 59 77 61')+'</g></g>':''; 
  return '<figure class="muscleFigure"><svg viewBox="0 -3 160 353" role="img" aria-label="'+(back?'Tył':'Przód')+' sylwetki" xmlns="http://www.w3.org/2000/svg">'+defs+'<path d="'+bodyShape+'" fill="url(#'+id+'base)" stroke="#b1c8d8" stroke-width="1.2"/>'+body+details+headBack+portrait+hands+lines('M50 331 Q58 334 65 331 M54 241 Q59 246 65 242')+'</svg><figcaption>'+(back?'Tył':'Przód')+'</figcaption></figure>';
  }
  const legend=(fill,label)=>'<span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="'+fill+'"/></svg>'+label+'</span>';
- return '<div class="muscleMap">'+draw(false)+draw(true)+'</div><div class="muscleLegend" role="group" aria-label="Szacowane zaangażowanie na podstawie wykonanych serii; nie pomiar mięśni." title="Szacowane zaangażowanie z wykonanych serii">'+legend('#F44D45','Mocniej')+legend('#FFD337','Lżej')+legend('#75899b','Pozostałe')+'</div><small>'+esc(latest?'Ostatni trening · '+latest.slice(8)+'.'+latest.slice(5,7)+'.'+latest.slice(0,4):'Brak zapisanego treningu siłowego')+'</small>';
+ return '<div class="muscleMap">'+draw(false)+draw(true)+'</div><div class="muscleLegend" role="group" aria-label="Partie główne i pomocnicze według wykonanych ćwiczeń; nie pomiar aktywacji mięśni." title="Partie mięśniowe według wykonanych ćwiczeń">'+legend('#EB433C','Główne')+legend('#F8C52B','Pomocnicze')+legend('#297CCB','Nietrenowane')+'</div><small>'+esc(latest?'Ostatni trening · '+latest.slice(8)+'.'+latest.slice(5,7)+'.'+latest.slice(0,4):'Brak zapisanego treningu siłowego')+'</small>';
 }
 function goalCard(d){
  const target='2027-07-01',base='2027-01-01',days=Math.max(0,isoDays(d,target)),all=[...new Set([...by('d'),...by('g')].map(k=>k.slice(2)))].filter(x=>x<=d).sort();
