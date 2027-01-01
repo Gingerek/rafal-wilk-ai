@@ -150,6 +150,11 @@ button.finger:focus:not(:focus-visible){outline:none!important}
 button.finger:focus-visible{outline:2px solid #E5FCFF;outline-offset:-5px}
 button.finger:active,button.finger.on:active{transform:none!important;filter:none!important}
 button.finger:disabled{opacity:1!important;filter:none!important}
+
+article .readinessInfo{padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.readinessInfo summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:32px;font-size:20px;line-height:1;color:#e3f7ff;cursor:pointer}
+.readinessInfo summary::-webkit-details-marker{display:none}
+.readinessInfo p{font-size:13px;margin:6px 0 0;color:#e8f4fc}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -369,7 +374,7 @@ function readinessCard(d){
  const r=readiness(d),p=plan(d),g=G(d);
  let suggestion=p.rest?'Dzisiaj odpoczynek zgodnie z planem.':r.score==null?'Sprawdź samopoczucie przed treningiem.':r.score<50?'Rozważ lżejszy trening i regenerację.':'Oceń samopoczucie i wykonaj zaplanowany trening.';
  if(finite(r.pain)&&r.pain>0)suggestion='Odnotowano ból pleców / dyskomfort '+r.pain+'/10. Dopasuj ćwiczenia do samopoczucia, nie zwiększaj ciężaru automatycznie.';
- return '<article class="heroGlass"><div><span class=tag>Regeneracja · '+stamp(d)+'</span><h2 style="margin-top:9px">'+r.status+'</h2><p>'+esc(suggestion)+'</p><small>Własny wskaźnik FORMA · '+r.parts+'/3 dostępnych pomiarów, nie wynik Garmin ani diagnoza.</small></div>'+dial('FORMA',r.score,'power')+'</article>';
+ return '<article class="heroGlass"><div><span class=tag>Regeneracja · '+stamp(d)+'</span><h2 style="margin-top:9px">'+r.status+'</h2><p>'+esc(suggestion)+'</p><details class="readinessInfo"><summary aria-label="Informacja o wskaźniku" title="Informacja o wskaźniku">ⓘ</summary><p>Ocena FORMA uwzględnia sen, Body Battery i stres ('+r.parts+'/3 dostępnych pomiarów). To orientacyjny wskaźnik aplikacji, nie wynik Garmin ani diagnoza.</p></details></div>'+dial('FORMA',r.score,'power')+'</article>';
 }
 function previousSets(name,d){
  const norm=s=>s.replace(/ \((technika|główne)\)$/,'').trim();
