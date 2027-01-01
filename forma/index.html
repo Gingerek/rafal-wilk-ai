@@ -940,7 +940,7 @@ function home(){
  '<article>'+row('Waga',val(w)+' kg')+row('Zmiana',val(delta)+' kg')+row('Ławka',val(bench.length?Math.max(...bench):null)+' kg')+
  row('Portugalia',Math.max(0,isoDays(d,'2027-07-01'))+' dni')+btn('tab4','Postępy')+'</article>'+progressToday(d)+'</section></div>'
 }
-let atlasHandle,atlasObserver,modelKey
+let atlasHandle,atlasObserver,modelKey,headSideData=null
 function muscleMap(d){
  const a=lastTrainedMuscles(d),groups=[...a.primary,...a.secondary]
  return '<div id="atlas"><div class="micro">'+(a.latest?'Ostatni trening · '+stamp(a.latest):'Brak serii')+'<span>Obrót w bok · przewijanie góra/dół</span></div><div class="stage single"><div class="loading3">Wczytuję model 3D…</div><canvas tabindex="0" aria-label="Obracana mapa mięśni"></canvas><div class="view"><button data-view="zoom" aria-label="Zmień powiększenie">+</button></div></div><div class="keys"><span>● Główne</span><span>● Pomocnicze</span><span>● Pozostałe</span></div><details class="credits"><summary>Partie mięśniowe</summary>'+groups.map(g=>row(g,a.rows.filter(x=>exercisedGroups(x.name).flat().includes(g)).length+' serii')).join('')+'</details><details class="credits"><summary>Źródło modelu 3D</summary>Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. FORMA wykorzystuje model męski z uproszczoną geometrią, dopasowaniem portretu i kolorami według ćwiczeń.</details></div>'
@@ -975,10 +975,12 @@ function attachAtlas(){
  const canvas=$('#atlas canvas');if(!canvas)return
  atlasObserver=new IntersectionObserver(async entries=>{
  if(!entries[0].isIntersecting)return;atlasObserver.disconnect()
- try{const mod=await import('./model7.js');if(!canvas.isConnected)return
+ try{const mod=await import('./model8.js');if(!canvas.isConnected)return
  modelKey??=(await call(rest+'?select=body&id=eq.p%3Aforma-view7&limit=1'))[0]?.body?.asset
  if(!modelKey)throw Error('model')
- const next=await mod.mount(canvas,lastTrainedMuscles(day),modelKey);if(!canvas.isConnected){next?.close();return}atlasHandle=next;allowAtlasPageScroll(canvas);canvas.parentNode.classList.add('ready')
+ if(headSideData===null){try{let photo=(await call(rest+'?select=body&id=eq.p%3Aforma-view7-side&limit=1'))[0]?.body?.jpeg;headSideData=typeof photo==='string'&&photo.length<100000&&/^[A-Za-z0-9+/=]+$/.test(photo)?'data:image/jpeg;base64,'+photo:''}catch{headSideData=''}}
+ if(!canvas.isConnected)return;
+ const next=await mod.mount(canvas,lastTrainedMuscles(day),modelKey,headSideData||null);if(!canvas.isConnected){next?.close();return}atlasHandle=next;allowAtlasPageScroll(canvas);canvas.parentNode.classList.add('ready')
  }catch{if(canvas.isConnected)canvas.parentNode.innerHTML='<button data-reload3d>Model 3D niedostępny · Ponów</button>'}
  },{rootMargin:'200px'});atlasObserver.observe(canvas)
 }
