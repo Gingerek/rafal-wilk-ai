@@ -141,6 +141,15 @@ button.on,.login button.on:not(.finger){background:linear-gradient(145deg,rgba(1
 .sevenCol>svg{max-width:42px}
 .sevenCol small{font-weight:550}
 @media(max-width:760px),(pointer:coarse) and (max-width:1000px){body,body:has(.thumb){background-position:49% top!important;background-size:cover!important}.sevenCol>svg{max-width:34px}.dashboard .bottom{gap:3px}.dashboard .bottom b{font-size:15px}.sevenCol>b{font-size:16px}.dashboard,.grid>article,.grid>div article{border-radius:24px}}
+
+/* Fingerprint button: remove Android's rectangular tap flash, preserve keyboard focus and WebAuthn. */
+button.finger,button.finger *{-webkit-tap-highlight-color:transparent!important;tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button.finger{appearance:none;-webkit-appearance:none;overflow:hidden;border-radius:50%!important;outline-offset:5px;touch-action:manipulation;isolation:isolate;clip-path:circle(50% at 50% 50%)}
+button.finger svg{pointer-events:none}
+button.finger:focus:not(:focus-visible){outline:none!important}
+button.finger:focus-visible{outline:2px solid #E5FCFF;outline-offset:-5px}
+button.finger:active,button.finger.on:active{transform:none!important;filter:none!important}
+button.finger:disabled{opacity:1!important;filter:none!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
