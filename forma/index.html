@@ -248,6 +248,19 @@ button.finger.on{border-radius:50%!important;padding-bottom:0}
 .calendarGrid .calendarCell small{font-size:11px;line-height:1;color:#fff!important;font-weight:650;white-space:nowrap;letter-spacing:-.3px}
 .calendarLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;color:#e5f4ff;font-size:12px}
 .calendarLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.calendarLegend svg{width:13px;height:13px;color-scheme:only dark;forced-color-adjust:none}
+
+.bodyPhotoFrame{width:100%;position:relative;overflow:hidden;background:#0d2743;border:1px solid #9cc4e354;border-radius:20px;display:grid;place-items:center}
+.bodyPhotoFrame.portrait{aspect-ratio:3/4}.bodyPhotoFrame.landscape{aspect-ratio:3/2}
+.bodyPhotoFrame span{font-size:13px;color:#c0d8e9;padding:12px}
+.bodyPhotoFrame img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center}
+.bodyPhotoFrame img[hidden]{display:none}
+.bodyShot{margin:12px 0}.bodyShot figcaption{text-align:center;color:#e5f4ff;font-size:12px;margin:6px 0 0}
+.bodyGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;align-items:start}
+.bodyGallery h4,.bodyExtra h4{font-size:13px;margin:5px 0;color:#e5f4ff}.bodyExtra{padding:10px!important;margin:10px 0!important;box-shadow:none!important}
+.bodyExtra summary{font-size:13px;cursor:pointer}
+.bodyChange{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #cde3f329;font-size:13px}
+.bodyChange b{font-size:17px}.bodyChange b.down{color:#8bf6c1!important}.bodyChange b.up{color:#ffcf80!important}
+.bodyToday{margin-bottom:18px;border-left:3px solid #FFAB22!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -423,7 +436,7 @@ function training(){
  (done.length?'<div class=record style="margin:18px 0">'+card(8,9,'Dziennik · '+stamp(day),'<h2>'+esc(logged.title)+'</h2>'+setGroups(done,false))+'</div>':'')+
  (actual?card(8,0,'Garmin · '+stamp(day),actual):'')+'</div><div style="grid-column:span 4">'+
  card(4,4,'Wykonane · '+stamp(day),recap(day)+(db[D()]?.note?'<p>'+esc(db[D()].note)+'</p>':''),true)+
- card(4,11,'Przerwa','<strong id=clock>00:00</strong><small id=restLabel>'+esc(restLabel)+'</small><div class=tools>'+btn('rest90','90 s')+btn('rest180','3 min')+btn('rest0','Stop')+'</div><p>3 min przy ciężkich seriach, 90 s przy pozostałych. Około 3 powtórzenia w zapasie w początkowych sesjach.</p>')+card(4,5,'Ostatnio trenowane mięśnie',muscleMap(day))+'</div></div>'
+ card(4,11,'Przerwa','<strong id=clock>00:00</strong><small id=restLabel>'+esc(restLabel)+'</small><div class=tools>'+btn('rest90','90 s')+btn('rest180','3 min')+btn('rest0','Stop')+'</div><p>3 min przy ciężkich seriach, 90 s przy pozostałych. Około 3 powtórzenia w zapasie w początkowych sesjach.</p>')+card(4,5,'Ostatnio trenowane mięśnie',muscleMap(day))+card(4,12,'Moja sylwetka',bodyPhotoCard(day),true)+'</div></div>'
 }
 function gaugePoint(angle,r=61,cx=80,cy=78){
  const rad=angle*Math.PI/180;return [+(cx+r*Math.cos(rad)).toFixed(2),+(cy+r*Math.sin(rad)).toFixed(2)];
@@ -637,11 +650,55 @@ function activityCalendar(d){
  }).join('');
  return '<div class=calendarGrid>'+weekdays+cells+'</div><div class="calendarLegend"><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#79F6AE"/></svg>Zapisane</span><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#80CFFF"/></svg>Plan</span><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="#FFAA22"/></svg>Wybrany dzień</span></div>';
 }
-function photoPanel(){
- return '<p>Porównaj zdjęcia sylwetki z dwóch dat. Pliki nie są wysyłane do internetu.</p><div class=photoCompare>'+[0,1].map(i=>'<div><label>'+ (i?'Teraz':'Wcześniej')+'<input type=file data-photo="'+i+'" accept="image/*"></label><img hidden id="photo'+i+'" alt="Zdjęcie sylwetki '+(i?'teraz':'wcześniej')+'"></div>').join('')+'</div>';
+const bodyImageCache=new Map();
+async function hydrateBodyPhotos(){
+ if(!session)return;
+ for(const el of document.querySelectorAll('img[data-body-photo]')){
+ const id=el.dataset.bodyPhoto;if(!/^p:body-\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(id))continue;
+ if(!bodyImageCache.has(id))bodyImageCache.set(id,call(rest+'?select=body&id=eq.'+encodeURIComponent(id)+'&limit=1').then(rows=>{
+ const jpeg=rows[0]?.body?.jpeg;if(typeof jpeg!=='string'||jpeg.length>1500000||!/^[A-Za-z0-9+/]+={0,2}$/.test(jpeg))throw Error('Brak zdjęcia');
+ return 'data:image/jpeg;base64,'+jpeg;
+ }).catch(()=>{bodyImageCache.delete(id);return null}));
+ const src=await bodyImageCache.get(id);
+ if(el.isConnected&&src){el.src=src;el.hidden=false;el.previousElementSibling.hidden=true}
+ else if(el.isConnected)el.previousElementSibling.textContent='Zdjęcie niedostępne';
+ }
 }
-
-
+function bodyDates(d){return by('body').map(id=>id.slice(5)).filter(x=>x<=d).sort()}
+function bodyPhoto(photo){
+ if(!photo||!/^p:body-\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(photo.id))return '';
+ const kind=photo.aspect==='3/2'?' landscape':' portrait';
+ return '<figure class="bodyShot"><div class="bodyPhotoFrame'+kind+'"><span>Wczytywanie zdjęcia…</span><img hidden data-body-photo="'+esc(photo.id)+'" alt="'+esc(photo.label||'Sylwetka')+'"></div><figcaption>'+esc(photo.label||'Sylwetka')+'</figcaption></figure>';
+}
+function changeMeasurements(d){
+ const dates=[...new Set([...by('d'),...by('g')].map(x=>x.slice(2)))].filter(x=>x<d&&x>='2027-01-01').sort();
+ const results=[];
+ for(const [label,unit,get] of [['Masa ciała','kg',weight],['Obwód brzucha','cm',x=>db['d:'+x]?.waist]]){
+ const now=get(d),prevDate=dates.filter(x=>finite(get(x))&&get(x)>0).at(-1);if(!finite(now)||now<=0||!prevDate)continue;
+ const old=get(prevDate),delta=Math.round((now-old)*100)/100;if(delta)results.push({label,unit,now,delta,prevDate});
+ }
+ return results;
+}
+function bodyDeltaLabel(x){return (x.delta<0?'−':'+')+val(Math.abs(x.delta))+' '+x.unit}
+function progressToday(d){
+ const delta=changeMeasurements(d);
+ if(!delta.length)return '';
+ return '<article class="bodyToday"><h3>'+icon(7)+' Zmiana sylwetki · '+stamp(d)+'</h3>'+delta.map(x=>row(x.label,val(x.now)+' '+x.unit+' ('+bodyDeltaLabel(x)+')')).join('')+btn('tab4','Zobacz postępy')+'</article>';
+}
+function bodyPhotoCard(d){
+ const latest=bodyDates(d).at(-1);
+ if(!latest)return '<p>Brak zdjęcia sylwetki dla tej daty.</p>';
+ const set=db['body:'+latest],photo=set.photos?.[0];
+ return '<small>Stan udokumentowany · '+esc(latest)+'</small>'+bodyPhoto(photo)+row('Masa ciała',finite(weight(latest))?val(weight(latest))+' kg':'—')+row('Obwód brzucha',finite(db['d:'+latest]?.waist)?val(db['d:'+latest].waist)+' cm':'—')+btn('tab4','Postępy sylwetki',true,7);
+}
+function photoPanel(){
+ const dates=bodyDates(day),latest=dates.at(-1),first=dates[0];
+ let gallery=latest?'<div class="bodyGallery"><div><h4>'+esc(latest===first?'Punkt wyjścia':'Aktualna sylwetka')+' · '+esc(latest)+'</h4>'+bodyPhoto(db['body:'+latest].photos?.[0])+'</div>'+(first!==latest?'<div><h4>Punkt wyjścia · '+esc(first)+'</h4>'+bodyPhoto(db['body:'+first].photos?.[0])+'</div>':'')+'</div>':'<p>Brak zapisanych zdjęć.</p>';
+ if(latest&&db['body:'+latest].photos?.length>1)gallery+='<details class="bodyExtra"><summary>Pozostałe zdjęcia · '+esc(latest)+'</summary><div class="bodyGallery">'+db['body:'+latest].photos.slice(1).map(bodyPhoto).join('')+'</div></details>';
+ if(dates.length>2)gallery+='<details class="bodyExtra"><summary>Poprzednie zdjęcia</summary>'+dates.slice(1,-1).reverse().map(d=>'<h4>'+esc(d)+'</h4>'+bodyPhoto(db['body:'+d].photos?.[0])).join('')+'</details>';
+ const changes=[...new Set([...by('d'),...by('g')].map(x=>x.slice(2)))].filter(d=>d>='2027-01-01'&&d<=day).sort().reverse().flatMap(d=>changeMeasurements(d).map(x=>'<div class="bodyChange"><span>'+esc(d)+'<br>'+esc(x.label)+'</span><b class="'+(x.delta<0?'down':'up')+'">'+esc(bodyDeltaLabel(x))+'</b></div>'));
+ return gallery+'<h4>Zmiany pomiarów</h4>'+(changes.length?changes.join(''):'<small>Zmiany pojawią się po kolejnym pomiarze.</small>');
+}
 function energyWeek(d){
  const monday=shift(d,-((dow(d)+6)%7)),sunday=shift(monday,6),start=monday<'2027-01-01'?'2027-01-01':monday;
  if(start>sunday)return null;
@@ -675,7 +732,7 @@ function dailyCalories(d){
 
 function home(){
  let c=db.cfg,g=G(day),t=workout(day),d=db[D()]||{}
- return readinessCard(day)+(t.rest?restCard():'')+weeklyEnergy(day)+'<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
+ return progressToday(day)+readinessCard(day)+(t.rest?restCard():'')+weeklyEnergy(day)+'<div class=grid>'+scores(day)+'<div style="grid-column:span 4">'+
  (t.rest?'':card(4,5,'Aktualny trening','<h2>'+esc(t.title)+'</h2>'+recap(day)+btn('tab1','Otwórz trening',true,5)))+
  card(4,3,'Odżywianie',nutrition(day,true),true)+'</div><div style="grid-column:span 3">'+
  card(3,3,'Spalone kalorie',dailyCalories(day))+card(3,0,'Garmin',row('Kroki',val(g.steps))+row('Dystans dobowy',val(g.dayKm)+' km'))+
@@ -770,6 +827,7 @@ function render(){
  main.innerHTML=heading+calorieWarning(day)+[home,training,week,routes,stats,report,garmin,more,nutrition][tab]()
  document.querySelectorAll('.chart').forEach(el=>el.scrollLeft=el.scrollWidth)
  if(tab===3)draw().catch(error)
+ if(tab===1||tab===4)hydrateBodyPhotos().catch(()=>{})
 }
 function rerender(){
  let details=[...document.querySelectorAll('details')].map(x=>x.open),y=scrollY
