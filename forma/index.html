@@ -329,6 +329,7 @@ setInterval(midnight,30000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)midnight()})
 
 function render(){
+ if(tab===0&&day>today())tab=1
  if(map){map.remove();map=null}
  $('.installTop').innerHTML=installButton();$('#account').innerHTML=(deviceKey?btn('lock','Zablokuj'):'')+btn('tab6',db.sync?.connected?'Garmin ✓':'Połącz Garmin',true,0)
  $('nav').innerHTML=phone()?menu():titles.map((t,i)=>btn('tab'+i,t,i===tab,icons[i])).join('')
@@ -371,8 +372,8 @@ document.onclick=async e=>{
  if(a==='retry')return flush()
  if(a==='logout'){if(dirty.size)throw Error('Poczekaj na zapis');await call('/auth/v1/logout?scope=local',{});localStorage.removeItem(localId);location.reload();return}
  if(a==='export'){let data={...db};for(let id of by('a'))if(db[id].gps){let k='p:'+id.slice(2);data[k]??=(await call(rest+'?id=eq.'+encodeURIComponent(k)))[0]?.body}let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='Forma-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
- if(a.startsWith('tab')){tab=+a.slice(3);if(tab===1&&!polling){clearTimeout(pollId);watchJournal()}}
- if(a==='today'){day=today();if(tab===0&&plan(day).sets.some(s=>s.reps))tab=1}
+ if(a.startsWith('tab')){tab=+a.slice(3);if(tab===0)day=today();if(tab===1&&!polling){clearTimeout(pollId);watchJournal()}}
+ if(a==='today')day=today()
  if(a==='back'||a==='forward')day=shift(day,a==='back'?-1:1)
  if(a==='prevweek'||a==='nextweek')day=shift(day,a==='prevweek'?-7:7)
  if(a.startsWith('day')){day=a.slice(3);tab=1}
