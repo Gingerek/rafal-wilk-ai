@@ -261,6 +261,17 @@ button.finger.on{border-radius:50%!important;padding-bottom:0}
 .bodyChange{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #cde3f329;font-size:13px}
 .bodyChange b{font-size:17px}.bodyChange b.down{color:#8bf6c1!important}.bodyChange b.up{color:#ffcf80!important}
 .bodyToday{margin-bottom:18px;border-left:3px solid #FFAB22!important}
+
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){
+ nav:has(.nav3d){gap:4px;padding:8px 6px calc(7px + env(safe-area-inset-bottom));background:#0d2944ed!important;box-shadow:0 -4px 18px #020d25a6,inset 0 1px #bdefff5c!important;backdrop-filter:blur(20px) saturate(135%);border-top:1px solid #91bbdb66!important}
+ nav button.nav3d,nav button.nav3d.on,nav button.nav3d:nth-child(2){position:relative;isolation:isolate;min-width:0;min-height:70px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 1px 9px!important;border:0!important;background:none!important;box-shadow:none!important;text-shadow:0 1px 2px #001226!important;color:white!important;overflow:visible;font-size:12px;font-weight:720;letter-spacing:-.25px}
+ nav button.nav3d .navTile{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color-scheme:only dark;forced-color-adjust:none}
+ nav button.nav3d .navIcon{width:32px;height:32px;filter:drop-shadow(0 2px 1px #06172e) drop-shadow(0 -1px 1px #dceeff38);color-scheme:only dark;forced-color-adjust:none;pointer-events:none;flex:none}
+ nav button.nav3d.on .navIcon{filter:drop-shadow(0 2px 1px #241400) drop-shadow(0 0 4px #FFAD2140)}
+ nav button.nav3d span{display:block;color:white!important;font-size:12px;line-height:1.15;white-space:nowrap;pointer-events:none}
+ nav button.nav3d:active{transform:translateY(2px)}
+ nav button.nav3d:focus-visible{outline:2px solid #fff;outline-offset:1px}
+}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -804,8 +815,24 @@ function picker(){
 function more(){
  return '<article class=jump>'+btn('tab3','Trasy i aktywności',false,7)+btn('tab5','Raport dnia',false,9)+btn('tab8','Odżywianie',false,3)+btn('tab6','Garmin i ustawienia',false,0)+installButton()+btn('refresh','Odśwież dane')+'</article>'
 }
+function navIcon(i,active){
+ const id='navI'+i,colors=active?['#FFF0C4','#FFB42D','#BE6C0B']:['#F1FCFF','#8DD7E9','#387D9E'];
+ const fill='url(#'+id+'metal)', stroke=active?'#FFDA85':'#C3F4FF',dark=active?'#774910':'#245779';
+ const paths={
+ 0:'<path d="M4 17 20 4 36 17 32 21 29 18V34H11V18L8 21Z" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1"/><path d="M17 34V23h6v11" fill="'+dark+'" stroke="'+stroke+'" stroke-width=".8"/><path d="M10 15 20 7 30 15" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.1"/>',
+ 1:'<rect x="8" y="17" width="24" height="6" rx="3" fill="'+fill+'"/><rect x="3" y="12" width="5" height="16" rx="2.5" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><rect x="10" y="8" width="7" height="24" rx="3.3" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><rect x="23" y="8" width="7" height="24" rx="3.3" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><rect x="32" y="12" width="5" height="16" rx="2.5" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/>',
+ 2:'<rect x="6" y="8" width="28" height="27" rx="5" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".9"/><rect x="9.5" y="17" width="21" height="14.5" rx="2" fill="'+dark+'" fill-opacity=".72"/><path d="M12 5v8M28 5v8" stroke="'+stroke+'" stroke-width="3.4" stroke-linecap="round"/><path d="m14 24 4 4 8-8" stroke="#fff7df" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+ 4:'<rect x="6" y="23" width="7" height="12" rx="2.7" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><rect x="17" y="15" width="7" height="20" rx="2.7" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><rect x="28" y="5" width="7" height="30" rx="2.7" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".7"/><path d="M6 17 16 11 24 14 34 3" fill="none" stroke="'+stroke+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>',
+ 7:'<path d="M17 6Q20 3 23 6V17H34Q37 20 34 23H23V34Q20 37 17 34V23H6Q3 20 6 17H17Z" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1"/>'
+ };
+ return '<svg class="navIcon" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="'+id+'metal" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset=".45" stop-color="'+colors[1]+'"/><stop offset="1" stop-color="'+colors[2]+'"/></linearGradient></defs>'+paths[i]+'</svg>';
+}
 function menu(){
- return [[0,'Dzisiaj'],[1,'Trening'],[2,'Plan'],[4,'Postępy'],[7,'Więcej']].map(([i,t])=>btn('tab'+i,t,i===tab||i===7&&[3,5,6,8].includes(tab),i===7?10:icons[i])).join('')
+ return [[0,'Dzisiaj'],[1,'Trening'],[2,'Plan'],[4,'Postępy'],[7,'Więcej']].map(([i,t])=>{
+ const active=i===tab||i===7&&[3,5,6,8].includes(tab),id='navTile'+i;
+ const bg='<svg class="navTile" viewBox="0 0 70 76" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="'+(active?'#416B8C':'#23465F')+'"/><stop offset=".52" stop-color="'+(active?'#1B4565':'#15354D')+'"/><stop offset="1" stop-color="#0D2540"/></linearGradient></defs><rect x="1.5" y="1.5" width="67" height="72" rx="12" fill="url(#'+id+')" stroke="'+(active?'#FFB43A':'#466D88')+'" stroke-opacity="'+(active?'1':'.65')+'" stroke-width="'+(active?'1.5':'1')+'"/><path d="M10 6Q35 2 60 6" stroke="#E8F7FF" stroke-opacity="'+(active?'.4':'.21')+'" fill="none" stroke-width="1.5"/>'+(active?'<rect x="23" y="68" width="24" height="3" rx="1.5" fill="#FFB43A"/>':'')+'</svg>';
+ return '<button type="button" class="nav3d'+(active?' on':'')+'" data-a="tab'+i+'"'+(active?' aria-current="page"':'')+'>'+bg+navIcon(i,active)+'<span>'+t+'</span></button>';
+ }).join('');
 }
 let lastToday=today()
 function midnight(){
