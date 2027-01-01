@@ -908,25 +908,15 @@ function upcomingStrength(d){
  for(let i=1;i<=21;i++){const date=shift(d,i),x=strengthPlan(date);if(x.sets.length)return {date,...x};}
  return null;
 }
-function exercisePreview(sets){
- const groups=[...new Set(sets.map(s=>s.name))].map(name=>{
-  const list=sets.filter(s=>s.name===name),s=list[0];
-  const count=list.length,amount=s.reps>0?s.reps+' powt.':dur(s.sec);
-  return '<li><span>'+esc(name)+'</span><b>'+count+' × '+esc(amount)+'</b></li>';
- });
- return groups.length?'<ul class="trainingPreview">'+groups.join('')+'</ul>':'';
-}
 function trainingFirst(d){
  const cur=strengthPlan(d),isStrength=cur.sets.length>0,walk=cur.p.sets.find(s=>s.name==='Spacer'),next=isStrength?{date:d,...cur}:upcomingStrength(d);
  const when=next?(next.date===d?(d===today()?'Dzisiaj':'Wybrany dzień'):next.date===shift(d,1)?'Jutro':new Date(next.date+'T12:00:00Z').toLocaleDateString('pl-PL',{weekday:'long'})):'';
  const date=next?' · '+stamp(next.date):'';
  const title=isStrength?'Trening '+cur.p.title:(d<'2027-01-01'?'Dziennik':'Regeneracja');
  const sub=!isStrength&&walk?'<div class="trainingWalk">'+icon(1)+' Spacer · '+esc(dur(walk.sec))+'</div>':'';
- const progress=isStrength?progressSets(d):null;
- const planContent=next?'<div class="trainingPlanHead"><span>'+esc(when+date)+'</span>'+(!isStrength?'<strong>Trening '+esc(next.p.title)+'</strong>':'')+'</div>'+exercisePreview(next.sets)+
- (next.p.sets.find(s=>s.warm)?'<div class="trainingWarm">Rozgrzewka '+esc(dur(next.p.sets.find(s=>s.warm).sec))+(next.p.sets.find(s=>s.name==='Spacer')?' · Spacer '+esc(dur(next.p.sets.find(s=>s.name==='Spacer').sec)):'')+'</div>':'')+
- '<button class="launch trainingCta" data-a="day'+next.date+'">'+icon(5)+'<span><b>'+(isStrength?(d===today()?'Otwórz dzisiejszy trening':'Otwórz trening'):'Otwórz '+(next.date===shift(d,1)?'jutrzejszy trening':'trening '+when))+'</b></span>›</button>':'<small>Brak kolejnego zaplanowanego treningu.</small>';
- return '<article class="trainingFirst"><div class="trainingTop"><div><small>'+esc(stamp(d))+'</small><h2>'+esc(title)+'</h2></div>'+icon(isStrength?5:1)+'</div>'+sub+(progress?.all?'<small>'+esc(progress.done+' / '+progress.all+' serii')+'</small>':'')+planContent+'</article>';
+ const planContent=next?(!isStrength?'<div class="trainingPlanHead"><span>'+esc(when+date)+'</span><strong>Trening '+esc(next.p.title)+'</strong></div>':'')+
+ '<button class="launch trainingCta" data-a="day'+next.date+'" aria-label="Szczegóły treningu '+esc(next.p.title)+' · '+esc(stamp(next.date))+'">'+icon(5)+'<span><b>Szczegóły treningu</b></span>›</button>':'<small>Brak kolejnego zaplanowanego treningu.</small>';
+ return '<article class="trainingFirst"><div class="trainingTop"><div><small>'+esc(stamp(d))+'</small><h2>'+esc(title)+'</h2></div>'+icon(isStrength?5:1)+'</div>'+sub+planContent+'</article>';
 }
 function home(){
  const d=day,c=db.cfg,m=mealSummary(d),r=readiness(d),g=G(d),over=m.remaining<0
