@@ -164,6 +164,10 @@ article .readinessInfo{padding:0!important;margin:0!important;border:0!important
 .dashboard .bottom{display:flex!important;justify-content:center}
 .dashboard .bottom .row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px}
 .dashboard .bottom .row b{font-size:20px}
+
+.calWarning{display:flex;align-items:center;gap:14px;padding:15px 19px;margin:12px 0 18px;border:1.5px solid #ffb6b9;border-left:5px solid #ff656f;border-radius:20px;background:#702b3be8;box-shadow:0 6px 20px #34162642;color:#fff;isolation:isolate;color-scheme:only dark}
+.calWarning svg{width:30px;height:30px;flex-shrink:0}.calWarning b{font-size:16px;display:block;color:#fff}.calWarning strong{font-size:27px;margin:3px 0;color:#ffdbdb!important;letter-spacing:-.3px}.calWarning small{color:#fff!important;font-size:13px}.calProgress.over .bar div{background:#ff7680!important;box-shadow:inset 0 0 0 1px #ffd2d4}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){.calWarning{padding:12px 14px;gap:10px}.calWarning strong{font-size:25px}}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -373,10 +377,16 @@ function mealSummary(d){
  const partial=meals.some(m=>!finite(m.kcal)),cal=total.kcal;
  return {meals,total,partial,estimate:!(finite(raw.kcal)&&raw.kcal>0)&&meals.some(m=>m.estimated),remaining:cal==null?null:db.cfg.kcal-cal,explicit:finite(raw.kcal)&&raw.kcal>0};
 }
+function calorieWarning(d){
+ const n=mealSummary(d),limit=db.cfg.kcal;
+ if(!finite(n.total.kcal)||!finite(limit)||n.total.kcal<=limit)return '';
+ const excess=n.total.kcal-limit;
+ return '<aside class="calWarning" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2 21H22L12 3Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9V14M12 17V17.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Przekroczony limit kalorii</b><strong>+'+(n.estimate?'~':'')+val(excess)+' kcal</strong><small>'+esc(stamp(d))+' · '+(n.estimate?'ok. ':'')+val(n.total.kcal)+' / '+val(limit)+' kcal</small></div></aside>';
+}
 function tile(label,value,unit='',hint='',cls=''){return '<div class="tile '+cls+'"><span>'+esc(label)+'</span><strong>'+esc(value)+(unit?' <small>'+esc(unit)+'</small>':'')+'</strong><small>'+esc(hint)+'</small></div>'}
 function nutrition(d=day,compact=false){
  const n=mealSummary(d),t=n.total;
- const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?bar(t.kcal,db.cfg.kcal):'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
+ const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
  if(compact)return summary+btn('tab8','Dziennik jedzenia',true,3);
  const meals=n.meals.map(m=>'<div class=mealItem><div class=mealTop><b>'+esc(m.label||'Posiłek')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
  return '<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+'</div>';
@@ -549,7 +559,7 @@ function render(){
  $('nav').innerHTML=phone()?menu():titles.map((t,i)=>i===7?'':btn('tab'+i,t,i===tab,icons[i])).join('')
  if(!phone())$('nav .on')?.scrollIntoView({block:'nearest',inline:'nearest'})
  let heading=phone()?((tab===1||tab===0?'':'<h1>'+(titles[tab]||'Więcej')+'</h1>')+(tab===7?'':picker())):('<h1>'+(tab?titles[tab]:'Dzień dobry, '+esc(db.cfg.name))+'</h1><div class=tools>'+btn('back','‹')+'<input aria-label="Data" type=date id=day value="'+day+'">'+btn('forward','›')+btn('today','Dziś')+'<b>'+new Date(day).toLocaleDateString('pl-PL',{weekday:'long'})+'</b>'+btn('refresh','Odśwież')+'</div>')
- main.innerHTML=heading+[home,training,week,routes,stats,report,garmin,more,nutrition][tab]()
+ main.innerHTML=heading+calorieWarning(day)+[home,training,week,routes,stats,report,garmin,more,nutrition][tab]()
  document.querySelectorAll('.chart').forEach(el=>el.scrollLeft=el.scrollWidth)
  if(tab===3)draw().catch(error)
 }
