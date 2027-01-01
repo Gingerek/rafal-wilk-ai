@@ -266,8 +266,14 @@ async function install(){
  if(!installEvent){msg.textContent='W menu ⋮ wybierz „Otwórz w Chrome”, a w Chrome wybierz ⋮ i „Dodaj do ekranu głównego”.';scrollTo(0,0);return}
  await installEvent.prompt();installEvent=null
 }
+let preparedDevice=null,preparedRaw=null,platformProbe=null;
+function prepareBiometric(){
+ try{const raw=localStorage.getItem(localId);if(!raw)return;const info=JSON.parse(raw);preparedRaw=raw;preparedDevice={...info,idBytes:new Uint8Array(info.id),saltBytes:new Uint8Array(info.salt)};
+ if(!platformProbe&&window.PublicKeyCredential&&typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable==='function'){platformProbe=PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false)}
+ }catch{preparedDevice=null;preparedRaw=null}
+}
 async function deviceSecret(info){
- let assertion=await navigator.credentials.get({publicKey:{challenge:randomBytes(32),userVerification:'required',timeout:60000,allowCredentials:[{type:'public-key',id:new Uint8Array(info.id),transports:['internal']}],extensions:{prf:{eval:{first:new Uint8Array(info.salt)}}}}})
+ let assertion=await navigator.credentials.get({publicKey:{challenge:randomBytes(32),userVerification:'required',timeout:60000,allowCredentials:[{type:'public-key',id:info.idBytes||new Uint8Array(info.id),transports:['internal']}],extensions:{prf:{eval:{first:info.saltBytes||new Uint8Array(info.salt)}}}}})
  let prf=assertion?.getClientExtensionResults().prf?.results?.first
  if(!prf)throw Error('Telefon lub menedżer kluczy nie obsługuje PRF. Zaloguj się hasłem.')
  return crypto.subtle.importKey('raw',prf,'AES-GCM',false,['encrypt','decrypt'])
@@ -285,7 +291,7 @@ async function setupDevice(){
  deviceKey=await deviceSecret(info);await vaultSave(info);landing();state.textContent='✓ Odblokowanie urządzeniem włączone'
 }
 async function openDevice(){
- let info=JSON.parse(localStorage.getItem(localId))
+ let rawSaved=localStorage.getItem(localId),info=preparedDevice&&preparedRaw===rawSaved?preparedDevice:JSON.parse(rawSaved)
  let secret=await deviceSecret(info)
  let raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(info.iv)},secret,new Uint8Array(info.cipher))
  let next=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:new TextDecoder().decode(raw)})
@@ -306,7 +312,7 @@ function finger(action,title){
  return '<button class="finger on" type=button data-a="'+action+'" aria-label="'+title+'"><svg viewBox="0 0 100 100" width="104" height="104" fill="none" stroke="#FFB222" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M22 22 Q49 -3 78 22 M11 49 C16 8 79 5 89 47 M13 65 C20 51 9 32 44 26 C67 22 82 40 81 59 M83 69 L86 75 M19 75 C34 54 17 42 43 35 C62 30 73 44 73 58 Q73 72 79 81 M26 82 Q37 68 36 53 C36 39 61 36 64 54 Q64 77 70 87 M34 87 Q45 72 45 54 C45 48 55 48 55 54 Q55 77 60 91 M44 91 Q48 85 50 77"/></svg></button>'
 }
 function lockScreen(pair=false){
- let saved=deviceSaved(),action=pair?'setup':saved?'unlock':'begin',label=pair?'Włącz odblokowanie':saved?'Odblokuj':'Skonfiguruj odcisk'
+ let saved=deviceSaved();if(saved&&!pair)prepareBiometric();let action=pair?'setup':saved?'unlock':'begin',label=pair?'Włącz odblokowanie':saved?'Odblokuj':'Skonfiguruj odcisk'
  main.innerHTML='<article class="login thumb"><h3>'+icon(12)+' Prywatny dziennik</h3><h1>Forma 2027</h1>'+finger(action,label)+'<h2>'+label+'</h2><p>'+(pair?'Dotknij ikony i potwierdź utworzenie klucza na telefonie.':saved?'Dotknij ikony, a następnie przyłóż palec do czytnika telefonu.':'Przy pierwszym użyciu potwierdź konto. Potem wystarczy dotknąć ikony.')+'</p><button class=alternate data-a="'+(pair?'skip':'password')+'">'+(pair?'Pomiń teraz':'Użyj hasła')+'</button></article>'
 }
 function login(password=false,pair=false){
@@ -727,7 +733,7 @@ document.onclick=async e=>{
  if(a==='tiles')return
  if(a==='install')return await install()
  if(a==='lock'){location.reload();return}
- if(a==='forget'){deviceKey=null;localStorage.removeItem(localId);render();return}
+ if(a==='forget'){deviceKey=null;preparedDevice=null;preparedRaw=null;localStorage.removeItem(localId);render();return}
  if(a==='unlock'||a==='setup'){if(a==='unlock'&&Date.now()-fastTapAt<800)return;await biometricTap(a,b);return}
  if(a==='retry')return flush()
  if(a==='logout'){if(dirty.size)throw Error('Poczekaj na zapis');await call('/auth/v1/logout?scope=local',{});localStorage.removeItem(localId);location.reload();return}
