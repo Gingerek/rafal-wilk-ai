@@ -292,6 +292,7 @@ button.finger.on{border-radius:50%!important;padding-bottom:0}
 .nutritionAnalysis h4{margin:8px 0 0;font-size:16px;color:#f5fbff}.nutritionTip{padding:10px 12px;border-left:3px solid #FFAB22;background:#193b5566;border-radius:12px}
 .nutritionTip b{font-size:15px;color:#ffdc93}.nutritionTip p{margin:5px 0 0;font-size:14px;line-height:1.45}
 .nutritionExplain{padding:10px!important;box-shadow:none!important;background:transparent!important;margin:0!important}.nutritionExplain summary{font-size:12px;cursor:pointer}.nutritionExplain p{font-size:12px;margin:9px 0 0}.nutritionExplain a{color:#bcecff!important}
+ .plannedCalories{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:12px 14px;margin:12px 0;border-radius:13px;border:1px solid #6c95b64a;background:#13304c;color:#e3f2ff;font-size:12px}.plannedCalories strong{text-align:right;font-size:13px;color:#fff}.plannedCalories .overPlan{color:#ffb1a2}.plannedMeal{opacity:.9}.plannedLabel{display:inline-block;margin-left:6px;color:#ffd47d;font-size:10px;font-weight:700;letter-spacing:.06em}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -522,10 +523,11 @@ function scores(d){
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const isoDays=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 function mealSummary(d){
- const raw=db['d:'+d]||{},meals=Array.isArray(raw.meals)?raw.meals.filter(m=>m&&typeof m==='object'):[],total={};
+ const raw=db['d:'+d]||{},entries=Array.isArray(raw.meals)?raw.meals.filter(m=>m&&typeof m==='object'):[],meals=entries.filter(m=>m.planned!==true),planned=entries.filter(m=>m.planned===true),total={};
  for(const k of ['kcal','protein','fat','carbs']){const values=meals.filter(m=>finite(m[k])).map(m=>m[k]);total[k]=finite(raw[k])&&raw[k]>0?raw[k]:values.length?sum(values):null}
  const partial=meals.some(m=>!finite(m.kcal)),cal=total.kcal;
- return {meals,total,partial,estimate:!(finite(raw.kcal)&&raw.kcal>0)&&meals.some(m=>m.estimated),remaining:cal==null?null:db.cfg.kcal-cal,explicit:finite(raw.kcal)&&raw.kcal>0};
+ const plannedValues=planned.filter(m=>finite(m.kcal)).map(m=>m.kcal),plannedKcal=plannedValues.length?sum(plannedValues):null,plannedPartial=planned.some(m=>!finite(m.kcal));
+ return {meals,planned,plannedKcal,plannedPartial,afterPlan:cal!=null&&plannedKcal!=null&&!plannedPartial?db.cfg.kcal-cal-plannedKcal:null,total,partial,estimate:!(finite(raw.kcal)&&raw.kcal>0)&&meals.some(m=>m.estimated),remaining:cal==null?null:db.cfg.kcal-cal,explicit:finite(raw.kcal)&&raw.kcal>0};
 }
 function calorieWarning(d){
  const n=mealSummary(d),limit=db.cfg.kcal;
@@ -579,9 +581,10 @@ function mealAnalysis(d){
 }
 function nutrition(d=day,compact=false){
  const n=mealSummary(d),t=n.total;
- const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal,true)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
+ const planNote=n.planned.length?'<div class="plannedCalories"><span>Zaplanowano</span><strong>'+(n.plannedKcal==null?'—':'~'+val(n.plannedKcal)+' kcal')+'</strong>'+(n.afterPlan!=null?'<span>Po realizacji planu</span><strong class="'+(n.afterPlan<0?'overPlan':'')+'">'+(n.afterPlan<0?'Ponad limit: ':'Pozostanie: ')+val(Math.abs(n.afterPlan))+' kcal</strong>':'')+'</div>':'';
+ const summary='<div class=metrics>'+tile('Spożyto',val(t.kcal),'kcal',n.estimate?'Szacunek zgłoszonych posiłków':n.explicit?'Zgłoszona suma dnia':finite(t.kcal)?'Zgłoszone posiłki':'Brak danych')+tile(n.remaining!=null&&n.remaining<0?'Ponad limit':'Pozostało',val(n.remaining==null?null:Math.abs(n.remaining)),'kcal','Cel '+db.cfg.kcal+' kcal',n.remaining!=null&&n.remaining<0?'warn':'good')+tile('Białko',val(t.protein),'g','Cel 150–170 g')+tile('Posiłki',n.meals.length,'','Cel 4 posiłki')+'</div>'+planNote+(t.kcal!=null?'<div class="calProgress'+(n.remaining<0?' over':'')+'">'+bar(t.kcal,db.cfg.kcal,true)+'</div>':'')+(n.partial?'<p class=panelNote>Nie wszystkie posiłki mają oszacowane wartości.</p>':'');
  if(compact)return summary+btn('tab8','Dziennik jedzenia',true,3);
- const meals=n.meals.map(m=>'<div class=mealItem><div class=mealTop><b>'+esc(m.label||'Posiłek')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
+ const meals=[...n.meals,...n.planned].map(m=>'<div class="mealItem'+(m.planned?' plannedMeal':'')+'"><div class=mealTop><b>'+esc(m.label||'Posiłek')+(m.planned?'<small class="plannedLabel">PLAN</small>':'')+'</b><strong>'+(m.estimated?'~':'')+val(m.kcal)+' kcal</strong></div><small>B '+val(m.protein)+' g · T '+val(m.fat)+' g · W '+val(m.carbs)+' g</small>'+(finite(m.low)&&finite(m.high)?'<small>Zakres: '+val(m.low)+'–'+val(m.high)+' kcal</small>':'')+(m.note?'<small>'+esc(m.note)+'</small>':'')+'</div>').join('');
  return weeklyEnergy(d)+'<div class=grid>'+card(7,3,'Odżywianie · '+stamp(d),summary+'<div class=metrics>'+tile('Tłuszcze',val(t.fat),'g')+tile('Węglowodany',val(t.carbs),'g')+'</div><p class=panelNote>Powiedz Andzejowi, co zjadłeś, lub wyślij zdjęcie. Dziennik pobierze zapis automatycznie. Kalorie z Garmina to wydatek energetyczny, nie jedzenie.</p>')+card(5,9,'Zgłoszone posiłki',meals||'<p>Nie zapisano jeszcze posiłków dla tego dnia.</p>')+card(12,7,'Analiza posiłków',mealAnalysis(d))+'</div>';
 }
 function readiness(d){
