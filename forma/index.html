@@ -347,6 +347,14 @@ body main .burnBars .sevenCol>b{font-size:clamp(11px,3.35vw,15px)!important}
 body main .stage.single.ready .view{position:absolute;top:6px;right:6px;padding:0}
 .stage.single{background:radial-gradient(ellipse at 50% 40%,#203f5b,#060e1a 72%)}
 .stage.single canvas{touch-action:none}
+body main .gauges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 0;margin:6px auto 10px;max-width:530px}
+body main .gauges .sportDial{width:100%;grid-column:span 2;justify-self:center;align-self:start;margin:0;padding:0}
+body main .gauges .sportDial:nth-child(-n+2){grid-column:span 3;max-width:172px}
+body main .gauges .sportDialLabel{font-size:clamp(12px,3.55vw,15px)!important}
+body main .gauges .weeklyGauge{display:block;padding:0!important}
+body main .gauges .weeklyGauge .sportDialLabel{color:#ffd39e!important}
+body main .gauges .weeklyGauge svg{width:100%}
+body main .focus button.foodToday{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14px!important;padding:10px!important}
 </style>
 <header><div class=logo id=logo></div><div id=account></div></header><div class=installTop></div><aside id=state role=status></aside><div id=msg role=alert></div><main></main><nav></nav>
 <script>
@@ -657,7 +665,7 @@ function readinessCard(d){
  const r=readiness(d),p=plan(d),g=G(d);
  let suggestion=p.rest?'Dzisiaj odpoczynek zgodnie z planem.':r.score==null?'Sprawdź samopoczucie przed treningiem.':r.score<50?'Rozważ lżejszy trening i regenerację.':'Oceń samopoczucie i wykonaj zaplanowany trening.';
  if(finite(r.pain)&&r.pain>0)suggestion='Odnotowano ból pleców / dyskomfort '+r.pain+'/10. Dopasuj ćwiczenia do samopoczucia, nie zwiększaj ciężaru automatycznie.';
- return '<article class="heroGlass"><div><span class=tag>Regeneracja · '+stamp(d)+'</span><h2 style="margin-top:9px">'+r.status+'</h2><p>'+esc(suggestion)+'</p><details class="readinessInfo"><summary aria-label="Informacja o wskaźniku" title="Informacja o wskaźniku">ⓘ</summary><p>Ocena FORMA uwzględnia sen, Body Battery, stres i w miarę dostępności HRV względem 14 dni oraz wczorajsze serie ('+r.parts+'/5 składników). To orientacyjny wskaźnik aplikacji, nie wynik Garmin ani diagnoza.</p></details></div>'+dial('FORMA',r.score,'power')+'</article>';
+ return '<article class="heroGlass"><div><span class=tag>Regeneracja · '+stamp(d)+'</span><h2 style="margin-top:9px">'+r.status+'</h2><p>'+esc(suggestion)+'</p><details class="readinessInfo"><summary aria-label="Informacja o wskaźniku" title="Informacja o wskaźniku">ⓘ</summary><p>Ocena FORMA uwzględnia sen, Body Battery, stres i w miarę dostępności HRV względem 14 dni oraz wczorajsze serie ('+r.parts+'/5 składników). To orientacyjny wskaźnik aplikacji, nie wynik Garmin ani diagnoza.</p></details></div></article>';
 }
 function previousSets(name,d){
  const norm=s=>s.replace(/ \((technika|główne)\)$/,'').trim();
@@ -810,7 +818,7 @@ function energyWeek(d){
  const janScenario=d.startsWith('2027-01')?Math.round((daily+db.cfg.loss*7700/31)*7/100)*100:null;
  return {start,sunday,days,soFar,food,burn,active,paired,actualBurn,actualFood,matched,activeBurn:active.length?sum(active.map(x=>G(x).active)):null,plannedBurn,plannedFood,weeklyReference:(daily+deficitDaily)*7,dailyReference:daily+deficitDaily,janScenario,deficitDaily};
 }
-function weeklyEnergy(d){
+function weeklyEnergy(d,compact=false){
  const w=energyWeek(d);if(!w)return '';
  const remaining=w.actualBurn==null?null:Math.max(0,Math.round(w.plannedBurn-w.actualBurn)),progress=w.actualBurn==null?0:Math.min(1,Math.max(0,w.actualBurn/w.plannedBurn)),count=5,start=137,span=266,gap=5;
  let segments='';
@@ -819,7 +827,8 @@ function weeklyEnergy(d){
   segments+='<path d="'+gaugeArc(a,z)+'" stroke="#D3E5F0" stroke-opacity=".27" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
   if(f>0)segments+='<path d="'+gaugeArc(a,a+(z-a)*f)+'" stroke="'+(remaining===0?'#A5F3CD':'#FFAA17')+'" stroke-width="9.5" stroke-linecap="round" fill="none"/>';
  }
- return '<article class="weeklyEnergy weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><h3>Do celu tygodnia</h3><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></article>';
+ if(!compact) return '<article class="weeklyEnergy weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><h3>Do celu tygodnia</h3><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></article>';
+ return '<div class="sportDial weeklyGauge" role="img" aria-label="Do celu tygodnia: '+val(remaining)+' kilokalorii, całkowity wydatek Garmin; orientacyjny cel '+val(w.plannedBurn)+'"><div class=sportDialLabel>Do celu tygodnia</div><svg class=svgDial viewBox="0 0 160 131" aria-hidden="true">'+segments+'<text x="80" y="87" class=weeklyValue style="font-size:'+((remaining??0)>=10000?30:36)+'px">'+val(remaining)+'</text><text x="80" y="108" class=dialUnit>kcal</text></svg></div>';
 }
 
 function dailyCalories(d){
@@ -856,7 +865,8 @@ function home(){
  const planInfo=t.rest?'Odpoczynek':p.all?p.done+' / '+p.all+' serii'+(p.next?' · '+p.next:' · Gotowe'):t.sets.filter(s=>!s.warm).map(s=>s.name+' '+dur(s.sec)).join(' · ')
  return '<div class="hub"><section><article class="focus">'+
  '<button class="launch" data-a="tab1">'+icon(5)+'<span><small>'+(d===today()?'Dzisiaj':stamp(d))+' · Otwórz plan</small><b>'+esc(t.title)+'</b><small>'+esc(planInfo)+'</small></span>›</button>'+
- strip(ring('Gotowość',r.score,100,'/ 100',cyan,9),ring(over?'Ponad limit':'Pozostało',m.remaining==null?null:Math.abs(m.remaining),c.kcal,(m.estimate?'~ ':'')+'kcal',over?red:amber,8,over?c.kcal:m.remaining))+
+ '<div class="gauges">'+dial('FORMA',r.score,'power')+weeklyEnergy(d,true)+dial('Body Battery',g.energy,'power')+dial('Ocena snu',g.score,'sleep')+dial('Stres',g.stress,'stress')+'</div>'+
+ '<button class="foodToday" data-a="tab8"><span>'+(over?'Ponad limit':'Pozostało dziś')+'</span><b>'+(m.estimate?'~ ':'')+val(m.remaining==null?null:Math.abs(m.remaining))+' kcal</b></button>'+
  '<div class="micro">'+(r.pain>0?'Dyskomfort '+val(r.pain)+'/10':r.status)+'<span>'+val(m.total.kcal)+' / '+val(c.kcal)+' kcal</span></div>'+
  (m.conflict||m.partial?'<button class="notice" data-a="tab8">'+(m.conflict?'Sprawdź różnicę w kcal':'Niepełne dane posiłków')+'</button>':'')+
  (m.afterPlan!=null?row('Po planie',val(m.afterPlan)+' kcal'):'')+
@@ -864,8 +874,8 @@ function home(){
  '<article><h3>'+icon(0)+' Sen · 7 dni</h3>'+sevenBars(d,'score')+row('Czas snu',dur(g.sleep))+
  '<h3>Spalone kcal · 7 dni</h3>'+sevenBars(d,'total')+dailyCalories(d)+
  '<h3>Stres · 7 dni</h3>'+sevenBars(d,'stress')+'</article>'+
- '<article>'+row('Kroki',val(g.steps))+row('Dystans',val(g.dayKm)+' km')+row('Body Battery',val(g.energy))+row('Tętno spocz.',val(g.hr)+' bpm')+'</article>'+
- fold('Garmin · 7 dni',heartSection(d)+weeklyEnergy(d))+coach(d)+
+ '<article>'+row('Kroki',val(g.steps))+row('Dystans',val(g.dayKm)+' km')+row('Tętno spocz.',val(g.hr)+' bpm')+'</article>'+
+ fold('Garmin · 7 dni',heartSection(d))+coach(d)+
  fold('Gotowość · szczegóły',readinessCard(d))+
  '</section><section>'+card(6,5,'Mapa mięśni',muscleMap(d))+
  '<article>'+row('Waga',val(w)+' kg')+row('Zmiana',val(delta)+' kg')+row('Ławka',val(bench.length?Math.max(...bench):null)+' kg')+
