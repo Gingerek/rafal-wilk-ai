@@ -682,7 +682,7 @@ function finger(action,title){
 }
 function lockScreen(pair=false){
  let saved=deviceSaved();if(saved&&!pair)prepareBiometric();let action=pair?'setup':saved?'unlock':'begin',label=pair?'Włącz odblokowanie':saved?'Odblokuj':'Skonfiguruj odcisk'
- main.innerHTML='<article class="login thumb"><h3>'+icon(12)+' Prywatny dziennik</h3><h1>Forma 2027</h1>'+finger(action,label)+'<h2>'+label+'</h2><p>'+(pair?'Dotknij ikony i potwierdź utworzenie klucza na telefonie.':saved?'Dotknij ikony, a następnie przyłóż palec do czytnika telefonu.':'Przy pierwszym użyciu potwierdź konto. Potem wystarczy dotknąć ikony.')+'</p><button class=alternate data-a="'+(pair?'skip':'password')+'">'+(pair?'Pomiń teraz':'Użyj hasła')+'</button></article>'
+ main.innerHTML='<article class="login thumb"><h3>'+icon(12)+' Prywatny dziennik</h3><h1>Forma 2027</h1>'+finger(action,label)+'<h2>'+label+'</h2><p>'+(pair?'Dotknij ikony i potwierdź utworzenie klucza na telefonie.':saved?'Przyłóż palec do czytnika. Dotknij ikony, aby ponowić próbę.':'Przy pierwszym użyciu potwierdź konto. Potem przyłóż palec do czytnika.')+'</p><button class=alternate data-a="'+(pair?'skip':'password')+'">'+(pair?'Pomiń teraz':'Użyj hasła')+'</button></article>'
 }
 function login(password=false,pair=false){
  if(!password&&(deviceSaved()||phone()))return lockScreen()
@@ -1573,7 +1573,6 @@ async function biometricTap(action,b){
  if(unlocking)return;
  unlocking=true;msg.textContent='';
  try{
-  // Request the platform authenticator immediately inside the user gesture.
   const pending=action==='setup'?setupDevice():openDevice();b.disabled=true;await pending;
  }catch(e){if(e.name==='NotAllowedError')throw Error('Nie potwierdzono odblokowania. Spróbuj ponownie lub użyj hasła.');throw e}
  finally{unlocking=false;b.disabled=false}
@@ -1602,7 +1601,7 @@ document.onclick=async e=>{
  if(a==='skip')return landing()
  if(a==='tiles')return
  if(a==='install')return await install()
- if(a==='lock'){lastUse=Date.now()-inactivityLimit;checkInactivity();return}
+ if(a==='lock'){sessionStorage.setItem('formaManualLock','1');lastUse=Date.now()-inactivityLimit;checkInactivity();return}
  if(a==='forget'){deviceKey=null;preparedDevice=null;preparedRaw=null;localStorage.removeItem(localId);render();return}
  if(a==='unlock'||a==='setup'){if(a==='unlock'&&Date.now()-fastTapAt<800)return;await biometricTap(a,b);return}
  if(a==='retry')return flush()
@@ -1643,4 +1642,23 @@ async function watchJournal(){
 pollId=setTimeout(watchJournal,3000)
 document.addEventListener('visibilitychange',autoUpdate)
 login()
+// One automatic request per opening. Focus changes from the system dialog must not restart it.
+if(deviceSaved() && phone() && main.querySelector('button.finger[data-a="unlock"]')){
+ let armed=!sessionStorage.getItem('formaManualLock')
+ sessionStorage.removeItem('formaManualLock')
+ function requestOnOpen(){
+  if(!armed||document.hidden||!document.hasFocus())return
+  armed=false
+  const b=main.querySelector('button.finger[data-a="unlock"]')
+  if(!b||session||unlocking||!window.PublicKeyCredential||!navigator.credentials?.get)return
+  biometricTap('unlock',b).catch(e=>{if(b.isConnected)error(e)})
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){armed=!unlocking&&!session;return}
+  requestOnOpen()
+ })
+ window.addEventListener('focus',requestOnOpen)
+ window.addEventListener('pageshow',requestOnOpen)
+ requestOnOpen()
+}
 </script></html>
