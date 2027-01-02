@@ -657,6 +657,23 @@ html body main .weekPlot .dayBar:hover{background:#ffffff18}
 @media(max-width:850px),(pointer:coarse) and (max-width:1000px){.alpDeck{grid-template-columns:minmax(0,1fr)}.alpIntro{margin:2px 3px 14px;font-size:24px}.alpIntro span{display:block}.alpCore{grid-template-columns:34% minmax(0,1fr);gap:4%}.alpLine{font-size:13px;gap:5px}.alpTrend{height:55px;gap:3px}.alpTrace svg{height:155px}.alpTop{font-size:15px}}
 @media(max-width:365px){.alpLine i{display:none}.alpLine{font-size:12px}.alpCore{grid-template-columns:31% minmax(0,1fr)}}
 </style>
+<style id="weightMonitoringStyle">
+html body main .weightOverview,html body main .weightMonitor{min-width:0;margin:0 0 12px!important;border-radius:26px!important;overflow:hidden;padding:18px!important;color:#fff!important}
+html body main .weightOverview{padding:0!important}
+html body main .weightJump{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;gap:12px;background:transparent!important;border:0!important;box-shadow:none!important;padding:17px 18px!important}
+.weightJump>div,.weightTop>div{min-width:0}.weightJump strong,.weightTop strong{display:block;color:white;font-size:clamp(34px,9vw,54px);font-weight:750;line-height:1.04;letter-spacing:-.06em;margin:4px 0}
+.weightJump strong small,.weightTop strong small{display:inline!important;font-size:17px!important;color:#e3f0fa!important;font-weight:550;letter-spacing:0}
+.weightJump span,.weightTop span,.weightStats span,.weightGoal>span{display:block;font-size:13px;color:#e4eff7;font-weight:600}
+.weightJump small,.weightTop small,.weightInfo,.weightGoal small,.weightHistoryRow small{display:block;color:#d9e7f2!important;font-size:12px;line-height:1.32}
+.weightJumpRight{text-align:right;max-width:49%;flex:none}.weightJumpRight b{font-size:20px;white-space:nowrap}.weightJumpRight>span{font-size:30px;color:#d7e8f5}
+.weightTop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:6px 0 15px}.weightChange{text-align:right;max-width:44%}.weightChange b{display:block;font-size:clamp(20px,5vw,26px);white-space:nowrap;margin-top:8px;font-weight:750}
+.weightPlotWrap{min-width:0;border-radius:18px;padding:8px 0;margin:8px 0;background:#16395235;box-shadow:inset 0 0 0 1px #bdeaff20}.weightPlot{display:block;width:100%;height:auto;max-height:210px;color-scheme:only light;forced-color-adjust:none}.weightPlot text{fill:#fff;font-size:10px;font-weight:600;font-family:system-ui,sans-serif}
+.weightGoal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;background:#224e7345;border:1px solid #d5f1ff26;border-radius:16px;padding:13px;margin:12px 0}
+.weightGoal>b{font-size:21px;color:#fff}.weightGoal>small,.weightGoal>.progressSvg{grid-column:1/-1}.weightStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:12px 0}.weightStats>div{min-width:0;background:#0e2e4b40;border-radius:13px;padding:12px}.weightStats b{display:block;margin-top:5px;font-size:17px;color:#fff;line-height:1.2}
+.weightHistory{border-top:1px solid #d5f1ff38;padding:10px 0;margin-top:9px}.weightHistory summary{font-size:15px!important;color:#fff!important}.weightHistoryRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #e3f4ff20}.weightHistoryRow b{font-size:17px}.weightActions{display:flex;gap:8px;margin-top:12px}.weightAction{flex:1;background:#2c678b55!important;border-color:#bce9ff55!important;color:white!important}
+.weightEntry{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.weightEntry label{grid-column:1/-1}.weightEntry input{width:100%;min-width:0;background:#173b57bb!important;color:white!important;border:1px solid #d2e8fb66;border-radius:12px;padding:10px;font-size:17px}.weightEntry button{background:#ff922b!important;color:#18202a!important;font-weight:700}
+@media(max-width:600px){html body main .weightMonitor{padding:14px!important}.weightJump{gap:8px!important}.weightJumpRight b{font-size:18px}}
+</style>
 <script>
 const url='https://qpuufderjmzcumtlxkvm.supabase.co',key='sb_publishable_FK7TRyeM429ih2xSpOWW6Q_0efjCVI1'
 const $=s=>document.querySelector(s),main=$('main'),msg=$('#msg'),state=$('#state')
@@ -1177,6 +1194,55 @@ function lastTrainedMuscles(d){
  const secondary=Object.keys(scores).filter(g=>!primary.includes(g));
  return {latest,primary,secondary,scores,direct,rows:selectedRows};
 }
+
+function weightRecord(d){
+ const m=db['d:'+d]?.weight,g=G(d).weight;
+ const valid=v=>finite(v)&&v>0;
+ if(valid(m))return {d,v:m,source:valid(g)&&Math.abs(g-m)<.05?'Garmin + wpis':'Wpis ręczny',conflict:valid(g)&&Math.abs(g-m)>=.05};
+ if(valid(g))return {d,v:g,source:'Garmin Connect',conflict:false};
+ return null;
+}
+function weightRecords(d){
+ return [...new Set([...by('d'),...by('g')].map(k=>k.slice(2)))].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&x<=d).sort().map(weightRecord).filter(Boolean);
+}
+function weightSigned(x){const n=Math.round(x*100)/100;return (n>0?'+':n<0?'−':'')+val(Math.abs(n))}
+function weightInk(delta){return delta<-.4?graphPalette.good:delta>.4?graphPalette.mid:graphPalette.neutral}
+function weightOverview(d){
+ const a=weightRecords(d),last=a.at(-1),first=a.find(x=>x.d>='2027-01-01'),change=last&&first?last.v-first.v:null;
+ return '<article class="weightOverview"><button class="weightJump" data-a="weightMonitor"><div><span>Masa ciała</span><strong>'+(last?val(last.v)+' <small>kg</small>':'—')+'</strong><small>'+(last?stamp(last.d)+' · '+esc(last.source):'Brak pomiaru')+'</small></div><div class="weightJumpRight">'+(change!=null&&first.d!==last.d?'<b style="color:'+weightInk(change)+'">'+weightSigned(change)+' kg</b><small>od pierwszego pomiaru 2027</small>':'<small>Monitoring i historia</small>')+'<span aria-hidden="true">›</span></div></button></article>'
+}
+function weightPlot(records,target){
+ if(!records.length)return '<p>Brak pomiarów w tym okresie.</p>';
+ const vs=records.map(x=>x.v),validTarget=finite(target);
+ if(validTarget)vs.push(target);
+ const lo=Math.floor(Math.min(...vs)-.5),hi=Math.max(lo+2,Math.ceil(Math.max(...vs)+.5));
+ const first=records[0].d,last=records.at(-1).d,span=Math.max(1,isoDays(first,last));
+ const X=x=>records.length===1?184:44+286*isoDays(first,x)/span,Y=x=>17+112*(hi-x)/(hi-lo);
+ const tick=[hi,(hi+lo)/2,lo], grid=tick.map(v=>'<path d="M44 '+Y(v)+'H330" stroke="#afcee3" stroke-opacity=".3" stroke-dasharray="3 4"/><text x="35" y="'+(Y(v)+4)+'" text-anchor="end">'+val(v)+'</text>').join('');
+ const targetLine=validTarget?'<path d="M44 '+Y(target)+'H330" stroke="#9cf1bb" stroke-width="1.5" stroke-dasharray="5 4"/><title>Cel: '+val(target)+' kg</title>':'';
+ const series='<polyline fill="none" stroke="#94dcff" stroke-width="2.7" stroke-linejoin="round" points="'+records.map(x=>X(x.d)+','+Y(x.v)).join(' ')+'"/>'+records.map((p,i)=>{const delta=i?p.v-records[i-1].v:0;return '<circle cx="'+X(p.d)+'" cy="'+Y(p.v)+'" r="'+(i===records.length-1?5:3.5)+'" fill="'+weightInk(delta)+'" stroke="#edf9ff" stroke-width="1.2"><title>'+esc(p.d+' · '+val(p.v)+' kg · '+p.source)+'</title></circle>'}).join('');
+ const labels=[...new Set(records.map((p,i)=>i===0||i===records.length-1||records.length>4&&i%Math.ceil(records.length/4)===0?p.d:null).filter(Boolean))].map(d=>'<text x="'+X(d)+'" y="146" text-anchor="'+(d===first&&records.length>1?'start':d===last&&records.length>1?'end':'middle')+'">'+d.slice(8)+'.'+d.slice(5,7)+'</text>').join('');
+ return '<svg class="weightPlot" viewBox="0 0 344 157" role="img" aria-label="Wykres rzeczywistych pomiarów wagi w kilogramach">'+grid+targetLine+series+labels+'</svg>';
+}
+function weightMonitor(d,start){
+ const all=weightRecords(d),last=all.at(-1),first=all.find(p=>p.d>='2027-01-01'),delta=first&&last?last.v-first.v:null;
+ const january=d.startsWith('2027-01'),goal=january&&first&&finite(db.cfg.loss)&&db.cfg.loss>0?Math.round((first.v-db.cfg.loss)*100)/100:null;
+ const window=all.filter(p=>p.d>=start),recent=all.filter(p=>p.d>=shift(d,-6));
+ const avg=recent.length>=3&&isoDays(recent[0].d,recent.at(-1).d)>=2?mean(recent.map(p=>p.v)):null;
+ const earlier=all.filter(p=>p.d>=shift(d,-13)&&p.d<shift(d,-6)),prior=earlier.length>=3&&isoDays(earlier[0].d,earlier.at(-1).d)>=2?mean(earlier.map(p=>p.v)):null;
+ const rolling=avg!=null&&prior!=null?avg-prior:null;
+ const goalText=goal!=null?'<div class="weightGoal"><span>Cel stycznia</span><b>'+val(goal)+' kg</b><small>Pierwszy zapis: '+val(first.v)+' kg · '+stamp(first.d)+'</small>'+bar(Math.max(0,first.v-last.v),db.cfg.loss)+'<small>'+(last.v>goal?'Pozostało '+val(last.v-goal)+' kg':'Cel osiągnięty')+'</small></div>':'';
+ const past=window.filter(p=>p.d!==last?.d).slice().reverse();
+ const history=past.length?'<details class="weightHistory"><summary>Historia pomiarów · '+past.length+'</summary>'+past.map(p=>'<div class="weightHistoryRow"><span>'+stamp(p.d)+'<small>'+esc(p.source)+'</small></span><b>'+val(p.v)+' kg</b></div>').join('')+'</details>':'';
+ const sync=db.sync?.connected?'<button type="button" class="weightAction" data-a="weightSync">Pobierz z Garmina</button>':'';
+ const edit=d<=today()?'<details class="weightHistory"><summary>Zapisz pomiar ręcznie</summary><div class="weightEntry"><label for="weightInput">'+stamp(d)+' · kg</label><input id="weightInput" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="np. 140,0" value="'+(finite(db['d:'+d]?.weight)?esc(db['d:'+d].weight):'')+'"><button data-a="weightSave" type="button">Zapisz</button></div></details>':'';
+ return '<article class="weightMonitor" id="weightMonitor"><h3>Monitoring masy ciała</h3><div class="weightTop"><div><span>Ostatni pomiar</span><strong>'+(last?val(last.v)+' <small>kg</small>':'—')+'</strong><small>'+(last?stamp(last.d)+' · '+esc(last.source):'Dodaj swój pierwszy pomiar')+'</small></div>'+(delta!=null&&last.d!==first.d?'<div class="weightChange"><span>Od pierwszego zapisu</span><b style="color:'+weightInk(delta)+'">'+weightSigned(delta)+' kg</b></div>':'')+'</div>'+
+ (last?.conflict?'<small class="weightInfo">Ręczny zapis różni się od Garmina dla tej daty.</small>':'')+
+ '<div class="weightPlotWrap">'+weightPlot(window,goal)+'</div>'+goalText+
+ '<div class="weightStats">'+(avg!=null?'<div><span>Średnia z 7 dni</span><b>'+val(avg)+' kg</b></div>':'<div><span>Trend tygodniowy</span><b>Za mało pomiarów</b></div>')+(rolling!=null?'<div><span>Trend 7 dni</span><b style="color:'+weightInk(rolling)+'">'+weightSigned(rolling)+' kg</b></div>':'')+'</div>'+
+ history+'<div class="weightActions">'+sync+'</div>'+edit+'</article>';
+}
+
 function goalCard(d){
  const target='2027-07-01',base='2027-01-01',days=Math.max(0,isoDays(d,target)),all=[...new Set([...by('d'),...by('g')].map(k=>k.slice(2)))].filter(x=>x<=d).sort();
  const ws=all.filter(x=>x>=base&&finite(weight(x))),wa=all.filter(x=>finite(db['d:'+x]?.waist));
@@ -1186,7 +1252,7 @@ function goalCard(d){
  if(recent.length>=5&&span>=14){const xs=recent.map(x=>isoDays(recent[0],x)),ys=recent.map(weight),xm=mean(xs),ym=mean(ys),den=sum(xs.map(x=>(x-xm)**2));if(den){trend=sum(xs.map((x,i)=>(x-xm)*(ys[i]-ym)))/den*7;if(Math.abs(trend)<=1.5&&days>=0&&days<=180)forecast=Math.round((current+trend*days/7)*10)/10}}
  const bench=history().filter(s=>s.day<=d&&s.key.includes('na ławce płaskiej')&&!s.assist&&finite(s.kg)&&s.reps>0&&s.reps<=10);
  const best=bench.length?Math.max(...bench.map(s=>s.reps===1?s.kg:s.kg*(1+s.reps/30))):null;const benchPeak=bench.length?Math.max(...bench.map(s=>s.kg)):null;
- return '<div class=metrics>'+tile('Portugalia',days,'dni','1 lipca 2027')+tile('Waga od stycznia',val(delta),'kg','Cel −'+db.cfg.loss+' kg')+tile('Ławka · szac. 1RM',val(best),'kg','Cel '+db.cfg.goal+' kg')+'</div>'+ (delta!=null?bar(Math.max(0,-delta),db.cfg.loss):'')+row('Najcięższy zapis ławki',benchPeak==null?(db.cfg.baseline||'Brak danych'):val(benchPeak)+' kg')+row('Trend tygodniowy',trend==null?'Za mało pomiarów':val(trend)+' kg/tydz.')+row('Prognoza na wyjazd',forecast==null?'Brak wiarygodnego trendu':val(forecast)+' kg');
+ return '<div class=metrics>'+tile('Portugalia',days,'dni','1 lipca 2027')+tile('Ławka · szac. 1RM',val(best),'kg','Cel '+db.cfg.goal+' kg')+'</div>'+row('Najcięższy zapis ławki',benchPeak==null?(db.cfg.baseline||'Brak danych'):val(benchPeak)+' kg');
 }
 function activityCalendar(d){
  const start=d.slice(0,7)+'-01',offset=(dow(start)+6)%7,days=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();
@@ -1435,11 +1501,11 @@ function home(mobileSummary=false){
  (r.pain>0?'<div class="micro">Dyskomfort '+val(r.pain)+'/10</div>':'')+
  (m.conflict||m.partial?'<button class="notice" data-a="tab8">'+(m.conflict?'Sprawdź różnicę w kcal':'Niepełne dane posiłków')+'</button>':'')+
  (m.afterPlan!=null?row('Po planie',val(m.afterPlan)+' kcal'):'')+'</article>'+
- '<article class="weekOverview"><h3>'+icon(0)+' Sen · 7 dni</h3>'+sevenBars(d,'score')+
+ weightOverview(d)+'<article class="weekOverview"><h3>'+icon(0)+' Sen · 7 dni</h3>'+sevenBars(d,'score')+
  '</article><article class="weekOverview"><h3>Kalorie · 7 dni</h3>'+calorieBars(d)+dailyCalories(d)+
  '</article><article class="weekOverview"><h3>Stres · 7 dni</h3>'+sevenBars(d,'stress')+'</article>'+
  '<article class="weekOverview"><h3>HRV · 7 dni · ms</h3>'+heartTrend(d,'hrv','ms','#78ffca')+'</article><article class="weekOverview"><h3>Tętno spoczynkowe · 7 dni · bpm</h3>'+heartTrend(d,'hr','bpm','#ff7985')+graphLegend([[graphPalette.good,'Blisko trendu'],[graphPalette.mid,'Odchylenie'],[graphPalette.bad,'Duże odchylenie'],[graphPalette.neutral,'Brak odniesienia']])+'</article><div class="homeExtra">'+(r.pain>0||(!plan(d).rest&&r.score!=null&&r.score<50)?fold('Wskazówka treningowa',readinessCard(d,true)):'')+'<article class="jump">'+btn('tab8','Dziennik jedzenia',false,3)+btn('tab5','Raport dnia',false,9)+'</article></div>'+
- (mobileSummary?'</section></div>':'</section><section><article class="progressGlance"><h3>Postępy</h3><div class="progressQuick">'+quickMetric('Waga',val(w),' kg')+quickMetric('Zmiana od stycznia',val(delta),' kg')+quickMetric('Obwód brzucha',val(atlasShape(d).waist),' cm')+quickMetric('Ławka',val(bench.length?Math.max(...bench):null),' kg')+quickMetric('Portugalia',val(Math.max(0,isoDays(d,'2027-07-01'))),' dni')+'</div>'+btn('tab4','Zobacz postępy')+'</article>'+
+ (mobileSummary?'</section></div>':'</section><section><article class="progressGlance"><h3>Postępy</h3><div class="progressQuick">'+quickMetric('Obwód brzucha',val(atlasShape(d).waist),' cm')+quickMetric('Ławka',val(bench.length?Math.max(...bench):null),' kg')+quickMetric('Portugalia',val(Math.max(0,isoDays(d,'2027-07-01'))),' dni')+'</div>'+btn('tab4','Zobacz postępy')+'</article>'+
  '<div class="modelPanel">'+card(6,5,'Mapa mięśni',muscleMap(d))+'</div></section></div>');
 }
 let atlasHandle,atlasObserver,modelKey,headSideData=null
@@ -1542,7 +1608,7 @@ function trends(h,start){
  const w=pts(weight),avg=pts(d=>finite(weight(d))?mean(Array.from({length:7},(_,i)=>weight(shift(d,-i))).filter(finite)):null)
  const meals=new Map(ds.map(d=>[d,mealSummary(d)]))
  const ate=d=>meals.get(d).total.kcal,bal=d=>finite(ate(d))&&G(d).total>0&&!meals.get(d).partial?ate(d)-G(d).total:null
- return '<article class="plots">'+graphLegend([[graphPalette.good,'Korzystny wynik / cel'],[graphPalette.mid,'Odchylenie'],[graphPalette.bad,'Duże odchylenie'],[graphPalette.neutral,'Bez oceny']])+'<h3>Waga · kg</h3>'+chart(['Pomiar',cyan,w,directionInk(true,.4)],['Śr. 7 dni',mint,avg])+'<h3>Obwód brzucha · cm</h3>'+chart(['Pomiar',violet,pts(d=>db['d:'+d]?.waist),directionInk(true,.5)])+
+ return '<article class="plots">'+graphLegend([[graphPalette.good,'Korzystny wynik / cel'],[graphPalette.mid,'Odchylenie'],[graphPalette.bad,'Duże odchylenie'],[graphPalette.neutral,'Bez oceny']])+'<h3>Obwód brzucha · cm</h3>'+chart(['Pomiar',violet,pts(d=>db['d:'+d]?.waist),directionInk(true,.5)])+
  '<h3>Ławka · kg</h3>'+chart(['Ciężar',amber,days.map(d=>[d,max(bench.filter(s=>s.day===d).map(s=>s.kg))]),directionInk(false)],['Szac. 1RM',cyan,days.map(d=>[d,max(bench.filter(s=>s.day===d).map(s=>s.reps===1?s.kg:s.kg*(1+s.reps/30)))]),(d,v)=>v>=db.cfg.goal?graphPalette.good:graphPalette.neutral],['Cel',mint,days.length?[...new Set([start,...days,day])].sort().map(x=>[x,db.cfg.goal]):[]])+
  '<h3>Energia · kcal</h3>'+chart(['Spożyte',amber,pts(ate),(d,v)=>meals.get(d)?.partial&&v<=db.cfg.kcal?graphPalette.neutral:graphStatus('food',v,d).color],['Spalone',cyan,pts(d=>G(d).total),(d,v)=>graphStatus('total',v,d).color],['Bilans',mint,pts(bal)])+
  '<h3>Regeneracja</h3>'+chart(['Sen',violet,pts(d=>G(d).score),(d,v)=>graphStatus('score',v,d).color],['Stres',amber,pts(d=>G(d).stress),(d,v)=>graphStatus('stress',v,d).color],['HRV ms',cyan,pts(d=>G(d).hrv),(d,v)=>graphStatus('hrv',v,d).color])+'</article>'
@@ -1583,7 +1649,7 @@ function stats(){
  let peak=dates.map(d=>kg.filter(s=>s.day===d).map(s=>s.kg)).filter(a=>a.length).map(a=>(assist?Math.min:Math.max)(...a))
  let ds=[...new Set([...by('d'),...by('g')].map(k=>k.slice(2)))].filter(d=>d<=day).sort(),ws=ds.filter(d=>weight(d)!=null&&d>=start).map(weight),jan=ds.filter(d=>d.startsWith('2027-01')&&weight(d)!=null).map(weight)
  let avg=k=>val(mean(ds.filter(d=>d>=start).map(d=>G(d)[k]).filter(x=>x!=null)))
- return '<div class=tools>'+[7,30,90,365,3650].map(v=>'<button data-days="'+v+'" class="'+(range===v?'on':'')+'">'+(v===3650?'Wszystkie':v+' dni')+'</button>').join('')+'</div>'+trends(h,start)+yearGrid(h)+'<div class=grid>'+card(8,12,'Cel Portugalia',goalCard(day))+card(4,12,'Porównanie sylwetki',photoPanel())+'</div><div class=tools><select id=ex>'+opts(names,exercise)+'</select><small>do '+day+'</small></div><div class=grid>'+card(7,8,assist?'Najmniejsza asysta · kg':'Największy ciężar sesji · kg',(!assist&&String(exercise||'').includes('na ławce płaskiej')?'':plot(peak,dates.filter(d=>kg.some(s=>s.day===d)),assist))+row('Zmiana od pierwszej sesji',peak.length>1?val(peak.at(-1)-peak[0])+' kg':'—')+row('Średni ciężar serii',val(mean(kg.map(s=>s.kg)))+' kg')+row('Serie / powtórzenia',sets.length+' / '+sum(sets.map(s=>s.reps)))+(assist?'':row('Objętość z podanym ciężarem',kg.length?val(sum(kg.map(s=>s.reps*s.kg)))+' kg':'—'))+''+dates.reverse().map(d=>'<div class=row>'+btn('day'+d,stamp(d))+'<span>'+sets.filter(s=>s.day===d).map(s=>val(s.kg)+' × '+val(s.reps)).join(' / ')+'</span></div>').join(''))+'<div style="grid-column:span 5">'+card(5,0,'Średnie dzienne',row('Średnia masa',val(mean(ws))+' kg')+row('Kroki',avg('steps'))+row('Tętno spoczynkowe',avg('hr'))+row('HRV',avg('hrv'))+row('Sen',dur(mean(ds.filter(d=>d>=start&&G(d).sleep!=null).map(d=>G(d).sleep))))+row('Kalorie spożyte',val(mean(ds.filter(d=>d>=start).map(d=>mealSummary(d).total.kcal).filter(x=>x!=null)))))+'</div></div>'
+ return '<div class=tools>'+[7,30,90,365,3650].map(v=>'<button data-days="'+v+'" class="'+(range===v?'on':'')+'">'+(v===3650?'Wszystkie':v+' dni')+'</button>').join('')+'</div>'+weightMonitor(day,start)+trends(h,start)+yearGrid(h)+'<div class=grid>'+card(8,12,'Cel Portugalia',goalCard(day))+card(4,12,'Porównanie sylwetki',photoPanel())+'</div><div class=tools><select id=ex>'+opts(names,exercise)+'</select><small>do '+day+'</small></div><div class=grid>'+card(7,8,assist?'Najmniejsza asysta · kg':'Największy ciężar sesji · kg',(!assist&&String(exercise||'').includes('na ławce płaskiej')?'':plot(peak,dates.filter(d=>kg.some(s=>s.day===d)),assist))+row('Zmiana od pierwszej sesji',peak.length>1?val(peak.at(-1)-peak[0])+' kg':'—')+row('Średni ciężar serii',val(mean(kg.map(s=>s.kg)))+' kg')+row('Serie / powtórzenia',sets.length+' / '+sum(sets.map(s=>s.reps)))+(assist?'':row('Objętość z podanym ciężarem',kg.length?val(sum(kg.map(s=>s.reps*s.kg)))+' kg':'—'))+''+dates.reverse().map(d=>'<div class=row>'+btn('day'+d,stamp(d))+'<span>'+sets.filter(s=>s.day===d).map(s=>val(s.kg)+' × '+val(s.reps)).join(' / ')+'</span></div>').join(''))+'<div style="grid-column:span 5">'+card(5,0,'Średnie dzienne',row('Kroki',avg('steps'))+row('Tętno spoczynkowe',avg('hr'))+row('HRV',avg('hrv'))+row('Sen',dur(mean(ds.filter(d=>d>=start&&G(d).sleep!=null).map(d=>G(d).sleep))))+row('Kalorie spożyte',val(mean(ds.filter(d=>d>=start).map(d=>mealSummary(d).total.kcal).filter(x=>x!=null)))))+'</div></div>'
 }
 function routes(){
  let list=activities().filter(a=>mode==='Wszystkie'||(mode==='Rower'?/cycl|bik/:/walk|hik/).test(a.type))
@@ -1736,6 +1802,19 @@ document.onclick=async e=>{
  let b=e.target.closest('[data-a]');if(!b)return
  let a=b.dataset.a;msg.textContent=''
  try{
+ if(a==='weightMonitor'){tab=4;render();$('#weightMonitor')?.scrollIntoView({block:'start'});return}
+ if(a==='weightSave'){
+   const input=$('#weightInput'),v=Number(input?.value);
+   if(day>today()||!input?.value||!finite(v)||v<20||v>400)throw Error('Podaj wagę w kilogramach od 20 do 400.');
+   if(busy||dirty.size||reading)throw Error('Poczekaj na zapis lub odświeżenie danych.');
+   const id=D();touch(id).weight=Math.round(v*10)/10;save(id);clearTimeout(timer);await flush();
+   if(!dirty.has(id)){render();$('#weightMonitor')?.scrollIntoView({block:'start'});msg.textContent='Waga zapisana.'}return;
+ }
+ if(a==='weightSync'){
+   if(busy||dirty.size||reading)throw Error('Poczekaj na zakończenie zapisu.');
+   b.disabled=true;state.textContent='Synchronizacja…';const r=await call('/functions/v1/forma-sync',{end:day});await load();render();$('#weightMonitor')?.scrollIntoView({block:'start'});
+   msg.textContent=finite(G(day).weight)?'Garmin przekazał pomiar wagi: '+val(G(day).weight)+' kg.':(r?.msg?.includes('Waga Garmin')?'Garmin nie udostępnił wagi.':'Brak nowego pomiaru wagi z Garmin Connect.');return;
+ }
  if(a==='vitDay'){tab=8;render();$('#vitDay')?.scrollIntoView({block:'start'});return}
  if(a==='vitRemove'){if(confirm('Usunąć ten ręczny wpis witamin?')){db[D()].vitaminLog.splice(+b.dataset.idx,1);save(D());rerender()}return}
  if(a==='begin')return login(true,true)
