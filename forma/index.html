@@ -837,7 +837,7 @@ setInterval(async()=>{if(!session||idleLocked||refreshingDevice||session.expires
 const by=p=>Object.keys(db).filter(k=>k.startsWith(p+':')).sort(),val=x=>x==null?'—':Number(x).toLocaleString('pl-PL',{maximumFractionDigits:2}),dur=s=>s==null?'—':[Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':'),sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>a.length?sum(a)/a.length:null
 const card=(w,i,t,b,warm=false)=>'<article style="grid-column:span '+w+'" class="'+(warm?'warm':'')+'"><h3>'+icon(i)+esc(t)+'</h3>'+b+'</article>',row=(a,b)=>'<div class=row><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>',bar=(n,d,warn=false)=>{const pct=Math.max(0,Math.min(1,d>0?n/d:0)),color=warn&&n>d?'#FF6676':'#FFAC17';return '<svg class=progressSvg viewBox="0 0 300 12" preserveAspectRatio="none" role=img aria-label="'+Math.round(pct*100)+' procent"><rect x="0" y="0" width="300" height="12" rx="6" fill="#74A6C8" fill-opacity=".29"/>'+(pct>0?'<rect x="0" y="0" width="'+(pct*300)+'" height="12" rx="'+Math.min(6,pct*150)+'" fill="'+color+'"/>':'')+'</svg>'}
 function field(id,path,label,v,type='number'){return '<label>'+esc(label)+'<input data-id="'+id+'" data-path="'+path+'" type="'+type+'" '+(type==='number'?'step="any" min=0 inputmode=decimal':'')+' value="'+esc(v)+'"></label>'}
-const T=()=> 't:'+day,D=()=> 'd:'+day,G=d=>db['g:'+d]||{},weight=d=>finite(G(d).weight)&&G(d).weight>0?G(d).weight:db['d:'+d]?.weight
+const T=()=> 't:'+day,D=()=> 'd:'+day,G=d=>db['g:'+d]||{},weight=d=>db['d:'+d]?.weightOverride===true&&finite(db['d:'+d]?.weight)&&db['d:'+d].weight>0?db['d:'+d].weight:(finite(G(d).weight)&&G(d).weight>0?G(d).weight:db['d:'+d]?.weight)
 function plan(d){
  let c=db.cfg,i=dow(d),title=c.week[i],code=title[0],sets=[]
  if(c.exceptions?.[d]?.rest)return {title:c.exceptions[d].title,rest:true,sets:[]}
@@ -1198,6 +1198,7 @@ function lastTrainedMuscles(d){
 function weightRecord(d){
  const m=db['d:'+d]?.weight,g=G(d).weight;
  const valid=v=>finite(v)&&v>0;
+ if(db['d:'+d]?.weightOverride===true&&valid(m))return {d,v:m,source:'Korekta ręczna',conflict:false,override:true};
  if(valid(g))return {d,v:g,source:'Garmin Connect',conflict:valid(m)&&Math.abs(g-m)>=.05};
  if(valid(m))return {d,v:m,source:'Wpis ręczny',conflict:false};
  return null;
@@ -1639,7 +1640,7 @@ function week(){
 }
 function report(){
  let d={...G(day),...db[D()]};d.weight=weight(day);let n=mealSummary(day);d.kcal=n.total.kcal;d.protein=n.total.protein;d.fat=n.total.fat;d.carbs=n.total.carbs;d.pain=d.backPain??d.pain
- return '<div class=grid>'+card(6,9,'Raport dzienny · 20:00',[['weight','Masa ciała (kg)'],['waist','Obwód brzucha (cm)'],['kcal','Spożyte kcal'],['protein','Białko (g)'],['fat','Tłuszcze (g)'],['carbs','Węglowodany (g)'],['pain','Dyskomfort (0 do 10)']].map(([k,l])=>row(l+(G(day)[k]!=null&&(k==='weight'||db[D()]?.[k]==null)?' · Garmin':''),val(d[k]))).join('')+'<p>'+esc(d.note)+'</p>'+recap(day)+btn('tab8','Dziennik jedzenia',true,3))+card(6,12,'Cele i nawyki','<p>4 posiłki · 150 do 170 g białka. Rower nie zwiększa limitu kalorii.</p>'+row('Cel dzienny',db.cfg.kcal+' kcal')+row('Ławka',db.cfg.goal+' kg')+row('Kroki',val(G(day).steps))+row('Dystans dobowy',val(G(day).dayKm)+' km')+row('Kalorie spalone ogółem',val(G(day).total))+row('Stres',val(G(day).stress))+row('Oddechy/min',val(G(day).resp))+row('Ocena snu',val(G(day).score))+row('Sen głęboki',dur(G(day).deep))+row('REM',dur(G(day).rem)),true)+'</div>'
+ return '<div class=grid>'+card(6,9,'Raport dzienny · 20:00',[['weight','Masa ciała (kg)'],['waist','Obwód brzucha (cm)'],['kcal','Spożyte kcal'],['protein','Białko (g)'],['fat','Tłuszcze (g)'],['carbs','Węglowodany (g)'],['pain','Dyskomfort (0 do 10)']].map(([k,l])=>row(l+(k==='weight'&&db[D()]?.weightOverride===true?' · korekta':G(day)[k]!=null&&(k==='weight'||db[D()]?.[k]==null)?' · Garmin':''),val(d[k]))).join('')+'<p>'+esc(d.note)+'</p>'+recap(day)+btn('tab8','Dziennik jedzenia',true,3))+card(6,12,'Cele i nawyki','<p>4 posiłki · 150 do 170 g białka. Rower nie zwiększa limitu kalorii.</p>'+row('Cel dzienny',db.cfg.kcal+' kcal')+row('Ławka',db.cfg.goal+' kg')+row('Kroki',val(G(day).steps))+row('Dystans dobowy',val(G(day).dayKm)+' km')+row('Kalorie spalone ogółem',val(G(day).total))+row('Stres',val(G(day).stress))+row('Oddechy/min',val(G(day).resp))+row('Ocena snu',val(G(day).score))+row('Sen głęboki',dur(G(day).deep))+row('REM',dur(G(day).rem)),true)+'</div>'
 }
 const opts=(a,v)=>a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')
 function stats(){
@@ -1807,13 +1808,13 @@ document.onclick=async e=>{
    const input=$('#weightInput'),v=Number(input?.value);
    if(day>today()||!input?.value||!finite(v)||v<20||v>400)throw Error('Podaj wagę w kilogramach od 20 do 400.');
    if(busy||dirty.size||reading)throw Error('Poczekaj na zapis lub odświeżenie danych.');
-   const id=D();touch(id).weight=Math.round(v*10)/10;save(id);clearTimeout(timer);await flush();
-   if(!dirty.has(id)){render();$('#weightMonitor')?.scrollIntoView({block:'start'});msg.textContent=finite(G(day).weight)?'Zapis ręczny zachowany; wyświetlana jest waga Garmina.':'Waga zapisana.'}return;
+   const id=D(),entry=touch(id);entry.weight=Math.round(v*10)/10;entry.weightOverride=finite(G(day).weight)&&Math.abs(G(day).weight-entry.weight)>=.05;save(id);clearTimeout(timer);await flush();
+   if(!dirty.has(id)){render();$('#weightMonitor')?.scrollIntoView({block:'start'});msg.textContent='Waga zapisana.'}return;
  }
  if(a==='weightSync'){
    if(busy||dirty.size||reading)throw Error('Poczekaj na zakończenie zapisu.');
    b.disabled=true;state.textContent='Synchronizacja…';const r=await call('/functions/v1/forma-sync',{end:day});await load();render();$('#weightMonitor')?.scrollIntoView({block:'start'});
-   msg.textContent=finite(G(day).weight)?'Garmin przekazał pomiar wagi: '+val(G(day).weight)+' kg.':(r?.msg?.includes('Waga Garmin')?'Garmin nie udostępnił wagi.':'Brak nowego pomiaru wagi z Garmin Connect.');return;
+   msg.textContent=db[D()]?.weightOverride===true?'Zachowano ręczną korektę: '+val(weight(day))+' kg.':finite(G(day).weight)?'Garmin przekazał pomiar wagi: '+val(G(day).weight)+' kg.':(r?.msg?.includes('Waga Garmin')?'Garmin nie udostępnił wagi.':'Brak nowego pomiaru wagi z Garmin Connect.');return;
  }
  if(a==='vitDay'){tab=8;render();$('#vitDay')?.scrollIntoView({block:'start'});return}
  if(a==='vitRemove'){if(confirm('Usunąć ten ręczny wpis witamin?')){db[D()].vitaminLog.splice(+b.dataset.idx,1);save(D());rerender()}return}
