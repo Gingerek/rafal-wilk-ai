@@ -533,7 +533,7 @@ html body main .keys span{color:#fff!important}
 
 .statusLegend{display:flex;flex-wrap:wrap;gap:5px 10px;margin:3px 0 8px;color:#fff!important;font-size:10px;line-height:1.2}.statusLegend>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.statusLegend svg{forced-color-adjust:none;color-scheme:only light!important;flex:none}.energyWeekLegend>span:first-child{width:100%;font-size:11px;font-weight:650;color:#fff!important}.energyWeekLegend{gap:4px 8px!important}.sevenCol>svg{color-scheme:only light!important;forced-color-adjust:none!important}
 
-html body main article.weekOverview{background:#152535!important;color:#fff!important;padding:16px 12px!important}
+html body main article.weekOverview{background:transparent!important;color:#fff!important;padding:16px 12px!important}
 html body main .weekOverview h3:not(:first-child){border-top:1px solid #405466;padding-top:16px!important;margin:18px 0 10px!important}
 main .weekPlot,main .calGrid{font-variant-numeric:tabular-nums;color:#fff;line-height:1.2}
 main .weekPlot{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
@@ -589,6 +589,26 @@ html body main .dailyRestore .calGrid .calCell{font-size:18px!important}
 html body main .dailyRestore .barDate{font-size:clamp(11px,3.25vw,14px)!important}
 html body main .dailyRestore .weekOverview h3{margin-top:22px!important}
 html body main .dailyRestore .weekOverview h3:first-child{margin-top:0!important}
+/* Blue glass for the mobile daily dashboard */
+html body main .dailyRestore .overviewHub article.glassOwner{
+ background:linear-gradient(145deg,rgba(49,134,202,.22),rgba(17,89,157,.25))!important;
+ box-shadow:inset 0 0 0 1px #bde8ff45,inset 0 1px 0 #e1f6ff33,0 6px 18px #052c481c!important;
+ -webkit-backdrop-filter:blur(8px) saturate(115%)!important;backdrop-filter:blur(8px) saturate(115%)!important
+}
+html body main .dailyRestore .overviewHub article.glassOwner>img.glassSkin{
+ opacity:.94!important;filter:saturate(1.38) hue-rotate(7deg)!important
+}
+html body main .dailyRestore .overviewHub .quickMetric.glassOwner{
+ background:linear-gradient(135deg,#83ceff20,#248fd82b)!important;
+ box-shadow:inset 0 0 0 1px #cbebff27!important
+}
+html body main .dailyRestore .quickMetric.glassOwner>img.glassSkin{opacity:.68!important}
+html body main .dailyRestore .weekOverview h3:not(:first-child){border-top-color:#c3eaff55!important}
+html body main .dailyRestore .weekOverview .calGrid .calRow:first-child,
+html body main .dailyRestore .weekOverview .calGrid .calRow:first-child>div{
+ color:#f1faff!important;-webkit-text-fill-color:#f1faff!important;opacity:1!important;font-weight:700!important;text-shadow:0 1px 3px #072945!important
+}
+html body main .dailyRestore .weekOverview .barDate,html body main .dailyRestore .weekOverview .calRow,html body main .dailyRestore .weekOverview h3{text-shadow:0 1px 3px #07294599}
 </style>
 <script>
 const url='https://qpuufderjmzcumtlxkvm.supabase.co',key='sb_publishable_FK7TRyeM429ih2xSpOWW6Q_0efjCVI1'
