@@ -1218,8 +1218,10 @@ class FormaDaily extends HTMLElement {
  q('h1').nextSibling.textContent=subtitle.replace(/• 1 serii$/,'• 1 seria').replace(/• ([234]) serii$/,'• $1 serie')
  q('#open').lastChild.textContent=' '+(d!==today()||!n?'Zobacz':db['t:'+d]?.sets?.some(s=>s.ok)?'Trening':'Rozpocznij')
  q('#open').onclick=()=>go('day'+d)
- const mins=Math.floor(g.sleep/60),stepGoal=Number(db.cfg.stepGoal)||10000,sleepGoal=Number(db.cfg.sleepGoalHours)||8
- const tiles=[['Zjedzone',(m.estimate||m.partial?'~':'')+fmt(m.total.kcal)+' kcal','Cel '+fmt(limit)+' kcal',m.total.kcal,limit,m.total.kcal>limit*1.1?'#ff756a':'#ff912a'],['Kroki',fmt(g.steps),'Cel '+fmt(stepGoal),g.steps,stepGoal,'#54df9c'],['Sen',finite(g.sleep)?Math.floor(mins/60)+' h '+mins%60+' min':'–','Cel '+sleepGoal+' h',g.sleep,sleepGoal*3600,'#ac92ff'],['Stres',fmt(g.stress),graphStatus('stress',g.stress,d).label,g.stress,100,g.stress>75?'#ff746d':g.stress>50?'#ffae43':'#64d6ff']]
+ const stepGoal=Number(db.cfg.stepGoal)||10000
+ const sleepScore=x=>{const v=G(x).score;return finite(v)&&v>=0&&v<=100?v:null}
+ const score=sleepScore(d),quality=graphStatus('score',score,d)
+ const tiles=[['Zjedzone',(m.estimate||m.partial?'~':'')+fmt(m.total.kcal)+' kcal','Cel '+fmt(limit)+' kcal',m.total.kcal,limit,m.total.kcal>limit*1.1?'#ff756a':'#ff912a'],['Kroki',fmt(g.steps),'Cel '+fmt(stepGoal),g.steps,stepGoal,'#54df9c'],['Sen',score==null?'–':fmt(score)+' / 100',score==null?'Brak oceny Garmin':quality.label,score,100,quality.color],['Stres',fmt(g.stress),graphStatus('stress',g.stress,d).label,g.stress,100,g.stress>75?'#ff746d':g.stress>50?'#ffae43':'#64d6ff']]
  const paths=["M3 2v6q4 5 8 0V2M7 2v20M19 22V2q-6 2-4 12h4","M5 14Q0 3 6 3q5 1 4 11zM6 18h4v3H6zM14 10Q13 1 18 1q5 0 1 10zM14 15h4v3h-4z","M10 3A10 10 0 1 0 21 15Q9 18 10 3M15 3h6l-6 6h6","M12 20Q2 20 1 9q8 0 11 11Q14 9 23 9q-1 11-11 11M6 10Q6 6 12 2q6 4 6 8"]
  tiles.forEach(([a,b,c,v,max,col],i)=>{
  const pct=finite(v)&&max>0?Math.round(100*v/max):null
@@ -1227,7 +1229,7 @@ class FormaDaily extends HTMLElement {
  let description=c
  if(i===0&&m.remaining!=null)description=m.remaining<0?(m.estimate||m.partial?'≈':'')+fmt(-m.remaining)+' kcal ponad cel':'Zostało '+fmt(m.remaining)+' kcal'
  if(i===0&&description.length>17)el.style.fontSize='3cqw';const progress=Math.max(0,Math.min(100,pct||0))
- el.innerHTML='<strong>'+icon(paths[i])+' '+a+'</strong><b style="font-size:'+(b.length>10?5.3:6.5)+'cqw">'+esc(b)+'</b>'+esc(description)+'<div class="track"><svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none"><rect width="'+progress+'" height="12" rx="6" fill="'+col+'"/></svg><em>'+(pct==null?'':pct+'%')+'</em></div>'
+ el.innerHTML='<strong>'+icon(paths[i])+' '+a+'</strong><b style="font-size:'+(b.length>10?5.3:6.5)+'cqw">'+esc(b)+'</b>'+esc(description)+'<div class="track"><svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none"><rect width="'+progress+'" height="12" rx="6" fill="'+col+'"/></svg><em>'+(i===2||pct==null?'':pct+'%')+'</em></div>'
  el.onclick=()=>i<2?go(i?'tab5':'tab8'):q(i===2?'#score':'#stress').scrollIntoView({behavior:'smooth'})
  q('.grid').append(el)
  })
@@ -1269,8 +1271,8 @@ class FormaDaily extends HTMLElement {
  const stats=rows.filter(([,v])=>v&&v!=='—'&&v!=='–')
  if(stats.length)wk.insertAdjacentHTML('beforeend','<div class="facts">'+stats.map(([label,value])=>'<div>'+esc(label)+'<b>'+esc(value)+'</b></div>').join('')+'</div>')
  plot('burn','Spalone kalorie',dates.map(x=>G(x).total>0?G(x).total:null),'kcal',(v,x)=>graphStatus('total',v,x).color)
- for(const [key,title,unit] of [['score','Ocena snu','pkt'],['stress','Stres','pkt'],['hr','Tętno spoczynkowe','bpm'],['hrv','HRV','ms']]){
-  const values=dates.map(x=>G(x)[key])
+ for(const [key,title,unit] of [['score','Ocena snu · Garmin','pkt'],['stress','Stres','pkt'],['hr','Tętno spoczynkowe','bpm'],['hrv','HRV','ms']]){
+  const values=dates.map(x=>key==='score'?sleepScore(x):G(x)[key])
   if(!values.some(finite)&&['hr','hrv'].includes(key))continue
   plot(key,title,values,unit,(v,x)=>graphStatus(key,v,x).color,0)
  }
